@@ -79,6 +79,15 @@ h1 em { color: #81534a; font-style: normal; }
   .label { margin-top: 11px; }
   .choice p { font-size: 12px; margin-top: 3px; }
 }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .choice .mount img { animation: lay-print .55s ease-out backwards; }
+  .choice:nth-child(2) .mount img { animation-delay: .07s; }
+  .choice:nth-child(3) .mount img { animation-delay: .14s; }
+  .choice:nth-child(4) .mount img { animation-delay: .21s; }
+}
+@keyframes lay-print {
+  from { opacity: .3; transform: translateY(10px) rotate(calc(var(--tilt) * 1.7)); }
+}
 @media (prefers-reduced-motion: reduce) {
   .mount img { transition: none; }
 }

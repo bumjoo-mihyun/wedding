@@ -25,8 +25,15 @@ const titles = {
 };
 const [greetingTitle, dateTitle, storyTitle, galleryTitle] = titles[theme];
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const cover = document.querySelector('.cover');
+const coverPhoto = cover.querySelector('.moon-photo, .arch img, .sea-print img, .negative img');
+const startPhotoEntrance = () => cover.classList.add('photo-ready');
+if (coverPhoto.complete && coverPhoto.naturalWidth) startPhotoEntrance();
+else coverPhoto.addEventListener('load', startPhotoEntrance, { once: true });
+
 const opening = document.querySelector('.opening');
-if (opening && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (opening && !reducedMotion.matches) {
   const words = opening.querySelector('.opening-words');
   let order = 0;
   words.innerHTML = ['Together,', 'Always'].map(word =>
@@ -35,7 +42,14 @@ if (opening && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     ).join('') + '</span>'
   ).join('');
   opening.hidden = false;
-  const hideOpening = () => { opening.hidden = true; };
+  const unveil = () => cover.classList.add('unveiled');
+  opening.addEventListener('animationstart', event => {
+    if (event.animationName === 'lift-veil') unveil();
+  });
+  const hideOpening = () => {
+    unveil();
+    opening.hidden = true;
+  };
   const openingTimer = window.setTimeout(hideOpening, 3000);
   opening.addEventListener('click', () => {
     clearTimeout(openingTimer);
@@ -110,6 +124,23 @@ document.querySelector('#letter').innerHTML = `
     <button type="button" class="next" aria-label="다음 사진">›</button>
   </dialog>`;
 
+if ('IntersectionObserver' in window) {
+  const enterView = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      if (!reducedMotion.matches && !entry.target.matches(':focus-within')) entry.target.classList.add('entering');
+    }
+  });
+  const letter = document.querySelector('#letter');
+  letter.querySelectorAll('section h2, .letter-paper, .almanac, .timeline li, .photo').forEach(item => enterView.observe(item));
+  const clearEntrance = event => {
+    if (event.animationName === 'letter-rise') event.target.classList.remove('entering');
+  };
+  letter.addEventListener('animationend', clearEntrance);
+  letter.addEventListener('animationcancel', clearEntrance);
+}
+
 // Only the date is public. Count down to the start of that date in Brisbane (UTC+10).
 const weddingDay = Date.parse('2027-03-27T00:00:00+10:00');
 const dayLength = 86400000;
@@ -138,7 +169,21 @@ if (Date.now() < weddingDay + dayLength) {
 const viewer = document.querySelector('.viewer');
 const viewerImage = viewer.querySelector('img');
 let photoIndex = 0;
+let entryOffset = 0;
+let photoTransition;
+viewerImage.addEventListener('load', () => {
+  if (!viewer.open || reducedMotion.matches || !viewerImage.animate) return;
+  photoTransition = viewerImage.animate([
+    { opacity: .35, transform: 'translateX(' + entryOffset + 'px)' },
+    { opacity: 1, transform: 'none' },
+  ], { duration: 260, easing: 'ease-out' });
+});
+reducedMotion.addEventListener?.('change', event => {
+  if (event.matches) photoTransition?.cancel();
+});
 function displayPhoto(index) {
+  photoTransition?.cancel();
+  entryOffset = viewer.open ? Math.sign(index - photoIndex) * 16 : 0;
   photoIndex = (index + photos.length) % photos.length;
   const [name, description] = photos[photoIndex];
   viewerImage.src = '../assets/' + name + '.webp';
@@ -157,7 +202,11 @@ document.querySelector('.photographs').addEventListener('click', event => {
 viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
 viewer.querySelector('.previous').addEventListener('click', () => displayPhoto(photoIndex - 1));
 viewer.querySelector('.next').addEventListener('click', () => displayPhoto(photoIndex + 1));
-viewer.addEventListener('close', () => document.documentElement.classList.remove('viewing-photo'));
+viewer.addEventListener('close', () => {
+  if (viewer.open) return;
+  photoTransition?.cancel();
+  document.documentElement.classList.remove('viewing-photo');
+});
 viewer.addEventListener('click', event => {
   if (event.target === viewer || event.target === viewer.querySelector('figure')) viewer.close();
 });
