@@ -1,0 +1,27 @@
+@font-face {
+  font-family: "Alex Brush"; src: url("fonts/alex-brush.ttf") format("truetype"); font-display: swap;
+}
+@font-face {
+  font-family: "Hi Melody"; src: url("fonts/hi-melody.ttf") format("truetype"); font-display: swap;
+}
+@font-face {
+  font-family: "Gamja Flower"; src: url("fonts/gamja-flower.ttf") format("truetype"); font-display: swap;
+}
+@font-face {
+  font-family: "NanumBarunpen"; src: url("fonts/nanum-barunpen.woff2") format("woff2"); font-display: swap;
+}
+@font-face {
+  font-family: "Invitation Myeongjo"; src: url("fonts/letter-serif.ttf") format("truetype"); font-display: swap;
+}
+:root {
+  --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --serif: "Invitation Myeongjo", "AppleMyungjo", "Batang", Georgia, serif;
+  --script: "Alex Brush", "Snell Roundhand", cursive;
+}
+.share-status {
+  position: fixed; z-index: 8; left: 50%; bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%); margin: 0; padding: 11px 19px;
+  border-radius: 24px; background: #302a26; color: #fff;
+  font: 14px/1.45 var(--sans); text-align: center; pointer-events: none;
+}
+.share-status:empty { padding: 0; }
