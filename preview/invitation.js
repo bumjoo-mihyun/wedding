@@ -124,7 +124,7 @@ const sections = {
       ${story.map(([date, name, image]) => `
         <li>
           <span class="waypoint" aria-hidden="true"></span>
-          ${theme === 'original' ? `<div class="keepsake"><img src="../assets/story-${image}.webp" alt="${name} 기념사진" loading="lazy"></div>` : ''}
+          <div class="keepsake"><img src="../assets/story-${image}.webp" alt="${name} 기념사진" loading="lazy"></div>
           <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p>${name}</p></div>
         </li>`).join('')}
       </ol>

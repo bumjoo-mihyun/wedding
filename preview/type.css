@@ -13,6 +13,7 @@
 @font-face {
   font-family: "Invitation Myeongjo"; src: url("fonts/letter-serif.ttf") format("truetype"); font-display: swap;
 }
+* { touch-action: pan-x pan-y; }
 :root {
   --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --serif: "Invitation Myeongjo", "AppleMyungjo", "Batang", Georgia, serif;

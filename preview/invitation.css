@@ -209,12 +209,16 @@ body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .original .timeline li:nth-child(even) .keepsake { order: 1; transform: rotate(2deg); }
 .original .milestone time { display: inline-block; border-radius: 20px; padding: 3px 10px; font-size: 12px; line-height: 1; color: #bc317a; background: #ff44a31c; }
 
-body:not(.original) .timeline li { display: flex; align-items: center; min-height: 90px; }
+body:not(.original) .timeline li {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
+  gap: 16px; padding-block: 13px;
+}
+body:not(.original) .keepsake { width: 100%; min-width: 0; padding: 5px; }
 body:not(.original) .milestone time { font: italic 16px/1.4 Georgia, serif; color: var(--accent); }
 body:not(.original) .milestone p { margin-top: 4px; font: 400 20px/1.5 var(--serif); }
 .camellia .story { background: #e9ecdf; }
 .camellia .story-map { --trail-color: #677d56; max-width: 280px; }
-.camellia .timeline li { padding: 0 8px 0 54px; text-align: left; }
+.camellia .timeline li { padding-inline: 54px 8px; text-align: left; }
 .camellia .waypoint { left: 19px; width: 13px; height: 20px; border-radius: 12px 0; rotate: 23deg; }
 .camellia li:nth-child(even) .waypoint { rotate: -25deg; border-radius: 0 12px; }
 .camellia .milestone { width: 100%; padding-block: 7px; border-bottom: 1px solid #b9c5aa; }
@@ -223,18 +227,19 @@ body:not(.original) .milestone p { margin-top: 4px; font: 400 20px/1.5 var(--ser
 .postcard .timeline li { padding-left: 35px; }
 .postcard .waypoint { left: 10px; width: 10px; height: 10px; }
 .postcard .trail-guide, .forest .trail-guide { stroke-dasharray: 2 5; opacity: .5; }
-.postcard .milestone { width: 100%; display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 10px; }
-.postcard .milestone time { padding-block: 7px; border-block: 1px dashed var(--rule); }
+.postcard .milestone { text-align: left; }
+.postcard .milestone time { display: inline-block; padding-block: 4px; border-block: 1px dashed var(--rule); }
 .film .story { background: #edddc8; }
 .film .story-map { max-width: 280px; --trail-color: #975b3b; }
 .film .timeline li { padding-left: 37px; text-align: left; }
 .film .waypoint { left: 7px; border-radius: 1px; width: 9px; height: 13px; }
-.film .milestone { display: flex; align-items: baseline; justify-content: space-between; width: 100%; gap: 12px; }
+.film .timeline .keepsake { background: #382923; transform: none; }
 .forest .story { padding-block: 64px 60px; }
 .forest .story-map { margin-top: 26px; --trail-color: #506f4e; }
-body.forest .timeline li { min-height: 112px; padding-left: 46%; text-align: left; }
+body.forest .timeline li { grid-template-columns: 1fr; justify-items: start; gap: 8px; padding-left: 46%; text-align: left; }
+body.forest .keepsake { max-width: 122px; }
 .forest .waypoint { left: 26%; width: 13px; height: 13px; }
-body.forest .timeline li:nth-child(even) { justify-content: end; padding: 0 46% 0 0; text-align: right; }
+body.forest .timeline li:nth-child(even) { justify-items: end; padding-inline: 0 46%; text-align: right; }
 .forest li:nth-child(even) .waypoint { left: 74%; }
 .forest li:last-child .waypoint { outline: 1px solid var(--trail-color); outline-offset: 4px; }
 .gallery { padding: 64px 0 0; }
