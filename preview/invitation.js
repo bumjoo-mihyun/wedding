@@ -144,7 +144,7 @@ document.querySelector('#letter').innerHTML = sectionOrder[theme].map(name => se
   <dialog class="viewer" aria-label="결혼 사진 크게 보기">
     <div class="viewer-top" tabindex="-1" autofocus><button type="button" class="viewer-close" aria-label="사진 닫기">×</button></div>
     <figure><div class="photo-strip">
-      ${[photos.at(-1), ...photos, photos[0]].map(([name, description]) => `
+      ${[...photos, ...photos, ...photos].map(([name, description]) => `
         <div class="photo-slide" aria-hidden="true">
           <img data-src="../assets/${name}.webp" alt="${description}">
         </div>`).join('')}
@@ -185,6 +185,10 @@ const viewer = document.querySelector('.viewer');
 const frame = viewer.querySelector('figure');
 const photoCount = viewer.querySelector('.photo-count');
 const slides = [...frame.querySelectorAll('.photo-slide')];
+const viewport = document.querySelector('meta[name="viewport"]');
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const pageViewport = viewport.content;
+const pageThemeColor = themeColor.content;
 let visibleSlide;
 let settleTimer;
 let touchActive = false;
@@ -196,7 +200,7 @@ function slideAtScrollPosition() {
 function showSlide(position) {
   if (position === visibleSlide) return;
   visibleSlide = position;
-  const number = (position - 1 + photos.length) % photos.length + 1;
+  const number = position % photos.length + 1;
   const count = number + ' / ' + photos.length;
   if (photoCount.textContent !== count) photoCount.textContent = count;
   slides.forEach((slide, index) => {
@@ -218,12 +222,17 @@ function scrollToSlide(position, behavior) {
 function settleGallery() {
   if (!viewer.open || touchActive) return;
   let position = slideAtScrollPosition();
-  // The two extra slides allow the browser to snap through either end of the gallery.
-  if (position === 0 || position === slides.length - 1) {
-    position = position === 0 ? photos.length : 1;
+  // Move to an identical copy only after scrolling settles near a physical edge.
+  if (position < 2 || position >= slides.length - 2) {
+    position = photos.length + position % photos.length;
     scrollToSlide(position, 'instant');
   }
   showSlide(position);
+}
+
+function scheduleGallerySettle() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(settleGallery, 160);
 }
 
 function movePhoto(step) {
@@ -235,10 +244,7 @@ function movePhoto(step) {
 frame.addEventListener('scroll', () => {
   if (!viewer.open) return;
   showSlide(slideAtScrollPosition());
-  if (!('onscrollend' in frame)) {
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(settleGallery, 160);
-  }
+  if (!('onscrollend' in frame)) scheduleGallerySettle();
 }, { passive: true });
 frame.addEventListener('scrollend', settleGallery);
 viewer.addEventListener('touchstart', event => {
@@ -248,9 +254,9 @@ viewer.addEventListener('touchstart', event => {
 for (const eventName of ['touchend', 'touchcancel']) {
   viewer.addEventListener(eventName, event => {
     touchActive = event.touches.length > 0;
-    if (touchActive || 'onscrollend' in frame) return;
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(settleGallery, 160);
+    if (touchActive) return;
+    const atEdge = frame.scrollLeft <= 1 || frame.scrollLeft >= frame.scrollWidth - frame.clientWidth - 1;
+    if (atEdge || !('onscrollend' in frame)) scheduleGallerySettle();
   }, { passive: true });
 }
 
@@ -258,7 +264,9 @@ document.querySelector('.photographs').addEventListener('click', event => {
   const button = event.target.closest('[data-photo]');
   if (!button || viewer.open) return;
   if (event.detail > 0 && document.activeElement === button) button.blur();
-  const position = Number(button.dataset.photo) + 1;
+  const position = photos.length + Number(button.dataset.photo);
+  viewport.content = pageViewport + ', viewport-fit=cover';
+  themeColor.content = getComputedStyle(viewer).backgroundColor;
   viewer.showModal();
   document.documentElement.classList.add('viewing-photo');
   showSlide(position);
@@ -271,6 +279,8 @@ viewer.addEventListener('close', () => {
   if (viewer.open) return;
   clearTimeout(settleTimer);
   touchActive = false;
+  viewport.content = pageViewport;
+  themeColor.content = pageThemeColor;
   document.documentElement.classList.remove('viewing-photo');
 });
 viewer.addEventListener('keydown', event => {
