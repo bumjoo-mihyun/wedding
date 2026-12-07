@@ -287,9 +287,12 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .viewer[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
 .viewer-top:focus { outline: none; }
 .viewer::backdrop { background: var(--viewer-bg); }
-/* The opt-in device check marks the last pixels the web view can paint. */
-.viewing-photo:has(#gallery-edge-check:target) .viewer::after {
+.viewer[open]::after {
   content: ""; position: fixed; inset: auto 0 -1px; height: 5px; pointer-events: none;
+  background: var(--viewer-bg);
+}
+/* The device check changes only the color of the same bottom edge. */
+.viewing-photo:has(#gallery-edge-check:target) .viewer::after {
   background: linear-gradient(to right, #23d5bd 50%, #bd91ef 50%);
 }
 .viewer-top { display: flex; align-items: center; justify-content: flex-end; padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 3px; }
