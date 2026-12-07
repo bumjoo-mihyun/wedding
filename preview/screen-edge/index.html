@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#181614">
+  <meta property="og:url" content="https://bumjoo-mihyun.github.io/wedding/preview/screen-edge/">
+  <meta property="og:title" content="청첩장 하단 확인">
+  <title>청첩장 하단 확인</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../type.css?v=4">
+  <link rel="stylesheet" href="../invitation.css?v=12">
+  <style>
+    html, body.forest { margin: 0; background: #181614; color: #ddd; color-scheme: dark; font: 16px/1.4 system-ui, sans-serif; }
+    .edge-page { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .edge-heading { display: flex; align-items: center; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) 14px 6px; }
+    .edge-heading h1, .edge-label { margin: 0; font: 600 16px/1.4 system-ui, sans-serif; }
+    .edge-heading button { min-height: 44px; padding: 0 10px; background: transparent; color: inherit; border: 1px solid #666; border-radius: 6px; }
+    .edge-page .cover { min-height: 0; margin: 0; overflow: hidden; }
+    .edge-page .cover img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    #letter > section { display: none; }
+    .viewer[open] { grid-template-rows: auto minmax(0,1fr) auto auto; }
+    .viewer .viewer-top { justify-content: space-between; }
+    .viewer[open]::after { content: none; }
+    .edge-band { display: flex; height: max(32px, env(safe-area-inset-bottom)); }
+    .edge-band span { flex: 1; }
+    .edge-band span:first-child { background: #23d5bd; }
+    .edge-band span:last-child { background: #bd91ef; }
+  </style>
+  <script src="../vendor/swiper-14.5.0.min.js" defer></script>
+  <script src="../invitation.js?v=11" defer></script>
+  <script src="../../assets/photo-interactions.js" defer></script>
+</head>
+<body class="forest">
+  <main class="edge-page">
+    <header class="edge-heading">
+      <h1>하단 확인 · 일반 화면</h1>
+      <button type="button" id="open-viewer" hidden>사진첩 열기</button>
+    </header>
+    <figure class="cover"><img src="../assets/rackets.webp" alt="돌담에 앉아 라켓을 든 두 사람" fetchpriority="high"></figure>
+    <div class="edge-band" aria-hidden="true"><span></span><span></span></div>
+  </main>
+  <div id="letter"></div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const viewer = document.querySelector('.viewer');
+      const photo = document.querySelector('.photo-rackets');
+      if (!viewer || !photo) return;
+      const label = document.createElement('span');
+      label.className = 'edge-label';
+      label.textContent = '하단 확인 · 사진첩';
+      viewer.querySelector('.viewer-top').prepend(label);
+      viewer.append(document.querySelector('.edge-band').cloneNode(true));
+      const button = document.querySelector('#open-viewer');
+      button.hidden = false;
+      button.addEventListener('click', () => photo.click());
+      photo.click();
+    });
+  </script>
+</body>
+</html>
