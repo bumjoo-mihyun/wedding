@@ -283,20 +283,27 @@ body:not(.original) .gallery { padding-bottom: 44px; }
   position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; height: 100dvh; max-height: none;
   padding: 0; border: 0; margin: 0; background: #181614; color: #fff; font-family: var(--sans);
 }
-.viewer[open] { display: grid; grid-template-rows: auto minmax(0,1fr); }
+.viewer[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
 .viewer-top:focus { outline: none; }
 .viewer::backdrop { background: #181614; }
-.viewer-top { display: flex; align-items: center; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) 14px 3px; }
+.viewer-top { display: flex; align-items: center; justify-content: flex-end; padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 3px; }
 .photo-count { font-size: 14px; font-variant-numeric: tabular-nums; }
 .viewer button { border: 0; padding: 0; width: 44px; height: 44px; line-height: 1; background: transparent; color: white; }
 .viewer-close { font-size: 31px; }
-.viewer figure { min-height: 0; overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
-.photo-strip { display: flex; height: 100%; transform: translateX(-100%); }
-.photo-strip img { flex: 0 0 100%; width: 100%; min-width: 0; height: 100%; object-fit: contain; }
-.viewer .previous, .viewer .next { position: absolute; top: 50%; transform: translateY(-50%); background: #302a258c; border-radius: 50%; font-size: 32px; }
-.viewer .previous { left: max(8px, env(safe-area-inset-left)); }
-.viewer .next { right: max(8px, env(safe-area-inset-right)); }
-.viewer, .viewer * { touch-action: none; }
+.viewer figure {
+  min-width: 0; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  scroll-snap-type: x mandatory; overscroll-behavior: contain;
+}
+.photo-strip { display: flex; width: 100%; height: 100%; }
+.photo-slide { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.photo-strip img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo-strip img:not([src]) { visibility: hidden; }
+.viewer-nav {
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center;
+  padding: 8px max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.viewer-nav button { font-size: 32px; }
+.viewer, .viewer * { touch-action: pan-x; }
 @media (max-width: 355px) {
   .greeting { padding-inline: 16px; }
   .original .letter-paper { padding-inline: 12px; }

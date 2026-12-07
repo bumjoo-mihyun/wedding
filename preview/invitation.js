@@ -78,7 +78,7 @@ const calendarRows = Array.from({ length: 5 }, (_, row) => {
   const cells = weekdays.map((_, column) => {
     const day = row * 7 + column;
     if (day < 1 || day > 31) return '<td></td>';
-    if (day === 27) return '<td><time datetime="2027-03-27" aria-label="3월 27일 결혼식">27<svg class="date-ring" viewBox="0 0 44 44" aria-hidden="true"><path pathLength="1" d="M32 5 C14 -2 0 11 3 26 C6 43 30 46 39 31 C46 19 39 6 26 4"/></svg></time></td>';
+    if (day === 27) return '<td><time datetime="2027-03-27" aria-label="3월 27일 결혼식">27<svg class="date-ring" viewBox="0 0 44 44" aria-hidden="true"><path pathLength="1" d="M22 2a20 20 0 1 1 0 40 20 20 0 1 1 0-40"/></svg></time></td>';
     return '<td>' + day + '</td>';
   });
   return '<tr>' + cells.join('') + '</tr>';
@@ -142,10 +142,18 @@ const sections = {
 };
 document.querySelector('#letter').innerHTML = sectionOrder[theme].map(name => sections[name]).join('') + `
   <dialog class="viewer" aria-label="결혼 사진 크게 보기">
-    <div class="viewer-top" tabindex="-1" autofocus><p class="photo-count" aria-live="polite"></p><button type="button" class="viewer-close" aria-label="사진 닫기">×</button></div>
-    <figure><div class="photo-strip"><img alt="" aria-hidden="true"><img alt="" class="current-photo"><img alt="" aria-hidden="true"></div></figure>
-    <button type="button" class="previous" aria-label="이전 사진">‹</button>
-    <button type="button" class="next" aria-label="다음 사진">›</button>
+    <div class="viewer-top" tabindex="-1" autofocus><button type="button" class="viewer-close" aria-label="사진 닫기">×</button></div>
+    <figure><div class="photo-strip">
+      ${[photos.at(-1), ...photos, photos[0]].map(([name, description]) => `
+        <div class="photo-slide" aria-hidden="true">
+          <img data-src="../assets/${name}.webp" alt="${description}">
+        </div>`).join('')}
+    </div></figure>
+    <div class="viewer-nav">
+      <button type="button" class="previous" aria-label="이전 사진">‹</button>
+      <p class="photo-count" aria-live="polite"></p>
+      <button type="button" class="next" aria-label="다음 사진">›</button>
+    </div>
   </dialog>`;
 
 // Only the date is public. Count down to the start of that date in Brisbane (UTC+10).
@@ -175,83 +183,94 @@ if (Date.now() < weddingDay + dayLength) {
 
 const viewer = document.querySelector('.viewer');
 const frame = viewer.querySelector('figure');
-const strip = frame.querySelector('.photo-strip');
 const photoCount = viewer.querySelector('.photo-count');
-let photoIndex = 0;
-let drag;
-let offset = 0;
-let slide;
+const slides = [...frame.querySelectorAll('.photo-slide')];
+let visibleSlide;
+let settleTimer;
+let touchActive = false;
 
-function trackPosition(distance) {
-  return 'translateX(calc(-100% + ' + distance + 'px))';
+function slideAtScrollPosition() {
+  return Math.max(0, Math.min(slides.length - 1, Math.round(frame.scrollLeft / frame.clientWidth)));
 }
 
-function displayPhoto(index) {
-  photoIndex = (index + photos.length) % photos.length;
-  [...strip.children].forEach((image, position) => {
-    const [name, description] = photos[(photoIndex + position - 1 + photos.length) % photos.length];
-    const current = position === 1;
+function showSlide(position) {
+  if (position === visibleSlide) return;
+  visibleSlide = position;
+  const number = (position - 1 + photos.length) % photos.length + 1;
+  const count = number + ' / ' + photos.length;
+  if (photoCount.textContent !== count) photoCount.textContent = count;
+  slides.forEach((slide, index) => {
+    const current = index === position;
+    slide.setAttribute('aria-hidden', String(!current));
+    const image = slide.firstElementChild;
     image.classList.toggle('current-photo', current);
-    image.setAttribute('aria-hidden', String(!current));
-    image.alt = current ? description : '';
-    const src = '../assets/' + name + '.webp';
-    if (image.getAttribute('src') !== src) image.src = src;
+    const distance = Math.abs(index - position) % photos.length;
+    if ((distance <= 1 || distance === photos.length - 1) && !image.hasAttribute('src')) {
+      image.src = image.dataset.src;
+    }
   });
-  photoCount.textContent = (photoIndex + 1) + ' / ' + photos.length;
 }
 
-function resetSlide() {
-  slide?.animation.cancel();
-  slide = null;
-  drag = null;
-  offset = 0;
-  strip.style.transform = '';
+function scrollToSlide(position, behavior) {
+  frame.scrollTo({ left: position * frame.clientWidth, behavior });
 }
 
-function finishSlide(step) {
-  if (step > 0) strip.append(strip.firstElementChild);
-  if (step < 0) strip.prepend(strip.lastElementChild);
-  resetSlide();
-  if (step) displayPhoto(photoIndex + step);
+function settleGallery() {
+  if (!viewer.open || touchActive) return;
+  let position = slideAtScrollPosition();
+  // The two extra slides allow the browser to snap through either end of the gallery.
+  if (position === 0 || position === slides.length - 1) {
+    position = position === 0 ? photos.length : 1;
+    scrollToSlide(position, 'instant');
+  }
+  showSlide(position);
 }
 
 function movePhoto(step) {
-  if (slide) finishSlide(slide.step);
-  const width = frame.clientWidth;
-  const destination = -step * width;
-  if (reducedMotion.matches || offset === destination) {
-    finishSlide(step);
-    return;
+  const position = slideAtScrollPosition() + step;
+  if (position < 0 || position >= slides.length) return;
+  scrollToSlide(position, reducedMotion.matches ? 'instant' : 'smooth');
+}
+
+frame.addEventListener('scroll', () => {
+  if (!viewer.open) return;
+  showSlide(slideAtScrollPosition());
+  if (!('onscrollend' in frame)) {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settleGallery, 160);
   }
-  const animation = strip.animate([
-    { transform: trackPosition(offset) },
-    { transform: trackPosition(destination) },
-  ], {
-    duration: Math.max(140, 310 * Math.abs(destination - offset) / width),
-    easing: 'cubic-bezier(.2,.7,.25,1)',
-    fill: 'forwards',
-  });
-  slide = { animation, step };
-  animation.onfinish = () => {
-    if (slide?.animation === animation) finishSlide(step);
-  };
+}, { passive: true });
+frame.addEventListener('scrollend', settleGallery);
+viewer.addEventListener('touchstart', event => {
+  touchActive = true;
+  if (event.touches.length > 1) event.preventDefault();
+}, { passive: false });
+for (const eventName of ['touchend', 'touchcancel']) {
+  viewer.addEventListener(eventName, event => {
+    touchActive = event.touches.length > 0;
+    if (touchActive || 'onscrollend' in frame) return;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settleGallery, 160);
+  }, { passive: true });
 }
 
 document.querySelector('.photographs').addEventListener('click', event => {
   const button = event.target.closest('[data-photo]');
   if (!button || viewer.open) return;
   if (event.detail > 0 && document.activeElement === button) button.blur();
-  resetSlide();
-  displayPhoto(Number(button.dataset.photo));
+  const position = Number(button.dataset.photo) + 1;
   viewer.showModal();
   document.documentElement.classList.add('viewing-photo');
+  showSlide(position);
+  scrollToSlide(position, 'instant');
 });
 viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
 viewer.querySelector('.previous').addEventListener('click', () => movePhoto(-1));
 viewer.querySelector('.next').addEventListener('click', () => movePhoto(1));
 viewer.addEventListener('close', () => {
   if (viewer.open) return;
-  resetSlide();
+  clearTimeout(settleTimer);
+  touchActive = false;
   document.documentElement.classList.remove('viewing-photo');
 });
 viewer.addEventListener('keydown', event => {
@@ -259,49 +278,4 @@ viewer.addEventListener('keydown', event => {
     event.preventDefault();
     movePhoto(event.key === 'ArrowLeft' ? -1 : 1);
   }
-});
-
-function cancelSwipe() {
-  if (!drag) return;
-  drag = null;
-  if (offset) movePhoto(0);
-}
-
-frame.addEventListener('touchstart', event => {
-  if (event.touches.length !== 1) {
-    cancelSwipe();
-    return;
-  }
-  if (slide) finishSlide(slide.step);
-  const touch = event.touches[0];
-  drag = { x: touch.clientX, y: touch.clientY, started: event.timeStamp, axis: null };
-}, { passive: true });
-frame.addEventListener('touchmove', event => {
-  if (!drag) return;
-  if (event.touches.length !== 1) {
-    cancelSwipe();
-    return;
-  }
-  const touch = event.touches[0];
-  const dx = touch.clientX - drag.x;
-  const dy = touch.clientY - drag.y;
-  if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 6) {
-    drag.axis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
-  }
-  if (drag.axis !== 'horizontal') return;
-  const width = frame.clientWidth;
-  offset = Math.max(-width, Math.min(width, dx));
-  strip.style.transform = trackPosition(offset);
-}, { passive: true });
-frame.addEventListener('touchend', event => {
-  if (!drag) return;
-  const distance = Math.abs(offset);
-  const threshold = Math.min(frame.clientWidth * .25, 96);
-  const flick = distance > 32 && event.timeStamp - drag.started < 240;
-  drag = null;
-  if (distance) movePhoto(distance >= threshold || flick ? -Math.sign(offset) : 0);
-}, { passive: true });
-frame.addEventListener('touchcancel', cancelSwipe, { passive: true });
-reducedMotion.addEventListener?.('change', event => {
-  if (event.matches && slide) finishSlide(slide.step);
 });
