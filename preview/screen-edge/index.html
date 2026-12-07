@@ -14,17 +14,24 @@
   <link rel="stylesheet" href="../invitation.css?v=13">
   <style>
     html, body.forest { margin: 0; background: #181614; color: #ddd; color-scheme: dark; font: 16px/1.4 system-ui, sans-serif; }
+    .edge-intro { min-height: 110vh; min-height: 110lvh; padding: max(24px, env(safe-area-inset-top)) 18px 50px; display: grid; align-content: center; gap: 16px; }
+    .edge-intro img { display: block; width: min(100%, 360px); height: 62vh; object-fit: cover; margin-inline: auto; }
+    .edge-intro h1, .edge-intro p { text-align: center; margin: 0; }
+    .edge-intro h1 { font-size: 20px; }
     .edge-page { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
     .edge-heading { display: flex; align-items: center; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) 14px 6px; }
-    .edge-heading h1, .edge-label { margin: 0; font: 600 16px/1.4 system-ui, sans-serif; }
+    .edge-heading h2, .edge-label { margin: 0; font: 600 16px/1.4 system-ui, sans-serif; }
     .edge-heading button { min-height: 44px; padding: 0 10px; background: transparent; color: inherit; border: 1px solid #666; border-radius: 6px; }
-    .edge-page .cover { min-height: 0; margin: 0; overflow: hidden; }
+    .edge-page .cover { min-height: 0; width: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; background: transparent; }
     .edge-page .cover img { display: block; width: 100%; height: 100%; object-fit: contain; }
     #letter > section { display: none; }
     .viewer[open] { grid-template-rows: auto minmax(0,1fr) auto auto; }
     .viewer .viewer-top { justify-content: space-between; }
     .viewer[open]::after { content: none; }
     .edge-band { display: flex; height: max(32px, env(safe-area-inset-bottom)); }
+    .edge-page > .edge-band { position: fixed; inset: auto 0 0; pointer-events: none; }
+    .edge-page { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
+    .edge-label small { display: block; color: #bbb; font: 12px/1.4 system-ui, sans-serif; }
     .edge-band span { flex: 1; }
     .edge-band span:first-child { background: #23d5bd; }
     .edge-band span:last-child { background: #bd91ef; }
@@ -34,12 +41,17 @@
   <script src="../../assets/photo-interactions.js" defer></script>
 </head>
 <body class="forest">
+  <header class="edge-intro">
+    <h1>카카오톡 하단 확인</h1>
+    <p>화면을 위로 밀어 카카오톡 하단바를 숨긴 뒤,<br>아래 라켓 사진을 눌러 주세요.</p>
+    <img src="../assets/thumb-forest-road.webp" alt="숲길에 서 있는 두 사람">
+  </header>
   <main class="edge-page">
     <header class="edge-heading">
-      <h1>하단 확인 · 일반 화면</h1>
-      <button type="button" id="open-viewer" hidden>사진첩 열기</button>
+      <h2>하단 확인 · 일반 화면</h2>
+      <button type="button" id="system-fullscreen" hidden>브라우저 전체 화면으로 비교</button>
     </header>
-    <figure class="cover"><img src="../assets/rackets.webp" alt="돌담에 앉아 라켓을 든 두 사람" fetchpriority="high"></figure>
+    <button type="button" class="cover" id="open-viewer" aria-label="라켓 사진 크게 보기" disabled><img src="../assets/rackets.webp" alt="돌담에 앉아 라켓을 든 두 사람" fetchpriority="high"></button>
     <div class="edge-band" aria-hidden="true"><span></span><span></span></div>
   </main>
   <div id="letter"></div>
@@ -51,12 +63,30 @@
       const label = document.createElement('span');
       label.className = 'edge-label';
       label.textContent = '하단 확인 · 사진첩';
+      const root = document.documentElement;
+      const enterFullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
+      const canEnter = Boolean((document.fullscreenEnabled || document.webkitFullscreenEnabled) && enterFullscreen);
+      const capability = document.createElement('small');
+      capability.textContent = canEnter ? '브라우저 전체 화면 지원' : '브라우저 전체 화면 미지원';
+      label.append(capability);
       viewer.querySelector('.viewer-top').prepend(label);
       viewer.append(document.querySelector('.edge-band').cloneNode(true));
       const button = document.querySelector('#open-viewer');
-      button.hidden = false;
+      button.disabled = false;
       button.addEventListener('click', () => photo.click());
-      photo.click();
+      if (canEnter) {
+        const full = document.querySelector('#system-fullscreen');
+        full.hidden = false;
+        full.addEventListener('click', async () => {
+          try { await enterFullscreen.call(root); }
+          catch { capability.textContent = '브라우저가 전체 화면 요청을 거절함'; }
+          photo.click();
+        });
+        viewer.addEventListener('close', () => {
+          if (document.fullscreenElement) document.exitFullscreen();
+          else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+        });
+      }
     });
   </script>
 </body>
