@@ -132,7 +132,7 @@ const sections = {
   </section>`,
   gallery: `<section id="gallery" class="gallery" aria-labelledby="gallery-title">
     <h2 id="gallery-title">${galleryTitle}</h2>
-    <div class="photographs">
+    <div class="photographs" id="gallery-edge-check">
       ${photos.map(([photo, description], index) => `
         <button type="button" data-photo="${index}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
           <img src="../assets/thumb-${photo}.webp" alt="${description}" loading="lazy" decoding="async">
@@ -144,8 +144,9 @@ document.querySelector('#letter').innerHTML = sectionOrder[theme].map(name => se
   <dialog class="viewer" aria-label="결혼 사진 크게 보기">
     <div class="viewer-top" tabindex="-1" autofocus><button type="button" class="viewer-close" aria-label="사진 닫기">×</button></div>
     <figure><div class="photo-strip">
-      ${[...photos, ...photos, ...photos].map(([name, description]) => `
+      ${photos.map(([name, description]) => `
         <div class="photo-slide" aria-hidden="true">
+          <img src="../assets/thumb-${name}.webp" alt="" loading="lazy">
           <img data-src="../assets/${name}.webp" alt="${description}">
         </div>`).join('')}
     </div></figure>
@@ -185,107 +186,85 @@ const viewer = document.querySelector('.viewer');
 const frame = viewer.querySelector('figure');
 const photoCount = viewer.querySelector('.photo-count');
 const slides = [...frame.querySelectorAll('.photo-slide')];
-const viewport = document.querySelector('meta[name="viewport"]');
 const themeColor = document.querySelector('meta[name="theme-color"]');
-const pageViewport = viewport.content;
 const pageThemeColor = themeColor.content;
-let visibleSlide;
-let settleTimer;
-let touchActive = false;
+let gallery;
+let dragStart;
 
-function slideAtScrollPosition() {
-  return Math.max(0, Math.min(slides.length - 1, Math.round(frame.scrollLeft / frame.clientWidth)));
+function startDrag(swiper, event) {
+  dragStart = { x: (event.changedTouches?.[0] || event).clientX, time: event.timeStamp, index: swiper.realIndex };
 }
 
-function showSlide(position) {
-  if (position === visibleSlide) return;
-  visibleSlide = position;
-  const number = position % photos.length + 1;
-  const count = number + ' / ' + photos.length;
+function finishDrag(swiper, event) {
+  if (!dragStart || !swiper.swipeDirection || event.type.endsWith('cancel')) return;
+  const distance = (event.changedTouches?.[0] || event).clientX - dragStart.x;
+  const quick = event.timeStamp - dragStart.time < 300;
+  const startIndex = dragStart.index;
+  dragStart = undefined;
+  if (Math.abs(distance) < (quick ? 24 : swiper.width * .4)) return;
+  // Advance from the selected photo even when the preceding animation is still moving.
+  const index = (startIndex + (distance < 0 ? 1 : -1) + photos.length) % photos.length;
+  swiper.slideTo(swiper.slides.indexOf(slides[index]));
+}
+
+function showSlide(swiper) {
+  const position = swiper.realIndex;
+  const count = (position + 1) + ' / ' + photos.length;
   if (photoCount.textContent !== count) photoCount.textContent = count;
   slides.forEach((slide, index) => {
     const current = index === position;
     slide.setAttribute('aria-hidden', String(!current));
-    const image = slide.firstElementChild;
+    const image = slide.lastElementChild;
     image.classList.toggle('current-photo', current);
-    const distance = Math.abs(index - position) % photos.length;
+    const distance = Math.abs(index - position);
     if ((distance <= 1 || distance === photos.length - 1) && !image.hasAttribute('src')) {
       image.src = image.dataset.src;
     }
   });
 }
 
-function scrollToSlide(position, behavior) {
-  frame.scrollTo({ left: position * frame.clientWidth, behavior });
-}
-
-function settleGallery() {
-  if (!viewer.open || touchActive) return;
-  let position = slideAtScrollPosition();
-  // Move to an identical copy only after scrolling settles near a physical edge.
-  if (position < 2 || position >= slides.length - 2) {
-    position = photos.length + position % photos.length;
-    scrollToSlide(position, 'instant');
-  }
-  showSlide(position);
-}
-
-function scheduleGallerySettle() {
-  clearTimeout(settleTimer);
-  settleTimer = setTimeout(settleGallery, 160);
-}
-
-function movePhoto(step) {
-  const position = slideAtScrollPosition() + step;
-  if (position < 0 || position >= slides.length) return;
-  scrollToSlide(position, reducedMotion.matches ? 'instant' : 'smooth');
-}
-
-frame.addEventListener('scroll', () => {
-  if (!viewer.open) return;
-  showSlide(slideAtScrollPosition());
-  if (!('onscrollend' in frame)) scheduleGallerySettle();
-}, { passive: true });
-frame.addEventListener('scrollend', settleGallery);
 viewer.addEventListener('touchstart', event => {
-  touchActive = true;
   if (event.touches.length > 1) event.preventDefault();
 }, { passive: false });
-for (const eventName of ['touchend', 'touchcancel']) {
-  viewer.addEventListener(eventName, event => {
-    touchActive = event.touches.length > 0;
-    if (touchActive) return;
-    const atEdge = frame.scrollLeft <= 1 || frame.scrollLeft >= frame.scrollWidth - frame.clientWidth - 1;
-    if (atEdge || !('onscrollend' in frame)) scheduleGallerySettle();
-  }, { passive: true });
-}
 
 document.querySelector('.photographs').addEventListener('click', event => {
   const button = event.target.closest('[data-photo]');
   if (!button || viewer.open) return;
   if (event.detail > 0 && document.activeElement === button) button.blur();
-  const position = photos.length + Number(button.dataset.photo);
-  viewport.content = pageViewport + ', viewport-fit=cover';
   themeColor.content = getComputedStyle(viewer).backgroundColor;
-  viewer.showModal();
   document.documentElement.classList.add('viewing-photo');
-  showSlide(position);
-  scrollToSlide(position, 'instant');
+  viewer.showModal();
+  gallery?.destroy();
+  gallery = new Swiper(frame, {
+    wrapperClass: 'photo-strip',
+    slideClass: 'photo-slide',
+    initialSlide: Number(button.dataset.photo),
+    loop: true,
+    loopAdditionalSlides: 1,
+    loopPreventsSliding: false,
+    shortSwipes: false,
+    longSwipes: false,
+    threshold: 0,
+    speed: reducedMotion.matches ? 0 : 165,
+    mousewheel: { forceToAxis: true },
+    a11y: { enabled: false }, // The dialog provides its own labelled controls and live count.
+    on: { init: showSlide, realIndexChange: showSlide, touchStart: startDrag, touchEnd: finishDrag },
+  });
 });
 viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
-viewer.querySelector('.previous').addEventListener('click', () => movePhoto(-1));
-viewer.querySelector('.next').addEventListener('click', () => movePhoto(1));
+viewer.querySelector('.previous').addEventListener('click', () => gallery.slidePrev());
+viewer.querySelector('.next').addEventListener('click', () => gallery.slideNext());
 viewer.addEventListener('close', () => {
   if (viewer.open) return;
-  clearTimeout(settleTimer);
-  touchActive = false;
-  viewport.content = pageViewport;
+  gallery?.destroy();
+  gallery = undefined;
   themeColor.content = pageThemeColor;
   document.documentElement.classList.remove('viewing-photo');
 });
 viewer.addEventListener('keydown', event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault();
-    movePhoto(event.key === 'ArrowLeft' ? -1 : 1);
+    if (event.key === 'ArrowLeft') gallery.slidePrev();
+    else gallery.slideNext();
   }
 });
