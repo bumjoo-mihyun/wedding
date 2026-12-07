@@ -245,7 +245,7 @@ body.forest .timeline li:nth-child(even) { justify-items: end; padding-inline: 0
 .gallery { padding: 64px 0 0; }
 .gallery h2 { margin: 0 24px 32px; }
 .photographs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
-.photo { display: block; overflow: hidden; grid-column: span 2; aspect-ratio: 1 / 1.05; background: var(--light); }
+.photo { width: 100%; border: 0; padding: 0; display: block; overflow: hidden; grid-column: span 2; aspect-ratio: 1 / 1.05; background: var(--light); }
 .original .photo:nth-child(n+4) { grid-column: span 3; }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; object-position: center 58%; }
 .photo-ring img, .photo-forest-road img { object-position: center 96%; }
@@ -277,6 +277,23 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .invitation-footer a { min-height: 44px; display: grid; place-items: center; font: 13px var(--sans); text-underline-offset: 4px; color: #655d54; }
 .fallback-greeting { text-align: center; padding: 48px 24px; line-height: 2; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.viewing-photo { overflow: hidden; }
+.viewer {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; height: 100dvh; max-height: none;
+  padding: 0; border: 0; margin: 0; background: #181614; color: #fff; font-family: var(--sans);
+}
+.viewer[open] { display: grid; grid-template-rows: auto minmax(0,1fr); }
+.viewer::backdrop { background: #181614; }
+.viewer-top { display: flex; align-items: center; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) 14px 3px; }
+.photo-count { font-size: 14px; font-variant-numeric: tabular-nums; }
+.viewer button { border: 0; padding: 0; width: 44px; height: 44px; line-height: 1; background: transparent; color: white; }
+.viewer-close { font-size: 31px; }
+.viewer figure { min-height: 0; overflow: hidden; display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); padding-bottom: env(safe-area-inset-bottom); }
+.viewer img { width: 100%; height: 100%; object-fit: contain; }
+.viewer .previous, .viewer .next { position: absolute; top: 50%; transform: translateY(-50%); background: #302a258c; border-radius: 50%; font-size: 32px; }
+.viewer .previous { left: max(8px, env(safe-area-inset-left)); }
+.viewer .next { right: max(8px, env(safe-area-inset-right)); }
+.viewer, .viewer * { touch-action: none; }
 @media (max-width: 355px) {
   .greeting { padding-inline: 16px; }
   .original .letter-paper { padding-inline: 12px; }

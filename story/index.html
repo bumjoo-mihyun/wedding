@@ -22,6 +22,8 @@
 @font-face { font-family: StoryMyeongjo; src: url("assets/story-serif.ttf?v=2") format("truetype"); font-display: swap; }
 :root { color-scheme: light; --serif: StoryMyeongjo, AppleMyungjo, Batang, Georgia, serif; --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
 * { box-sizing: border-box; touch-action: pan-x pan-y; }
+img { pointer-events: none; -webkit-touch-callout: none; -webkit-user-drag: none; -webkit-user-select: none; user-select: none; }
+.art { -webkit-touch-callout: none; }
 body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #e9e5dc; color: #342f2b; font-family: var(--sans); -webkit-text-size-adjust: 100%; }
 h1, p, figure { margin: 0; }
 button, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
@@ -99,6 +101,7 @@ button { cursor: pointer; border: 0; background: none; }
   .deck.ready .current .copy { transition-delay: .14s; }
 }
 </style>
+<script src="../assets/photo-interactions.js" defer></script>
 </head>
 <body>
 <main class="reader">

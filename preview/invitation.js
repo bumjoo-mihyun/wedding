@@ -133,14 +133,20 @@ const sections = {
   gallery: `<section id="gallery" class="gallery" aria-labelledby="gallery-title">
     <h2 id="gallery-title">${galleryTitle}</h2>
     <div class="photographs">
-      ${photos.map(([photo, description]) => `
-        <div class="photo photo-${photo}">
+      ${photos.map(([photo, description], index) => `
+        <button type="button" data-photo="${index}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
           <img src="../assets/thumb-${photo}.webp" alt="${description}" loading="lazy" decoding="async">
-        </div>`).join('')}
+        </button>`).join('')}
     </div>
   </section>`,
 };
-document.querySelector('#letter').innerHTML = sectionOrder[theme].map(name => sections[name]).join('');
+document.querySelector('#letter').innerHTML = sectionOrder[theme].map(name => sections[name]).join('') + `
+  <dialog class="viewer" aria-label="결혼 사진 크게 보기">
+    <div class="viewer-top"><p class="photo-count" aria-live="polite"></p><button type="button" class="viewer-close" aria-label="사진 닫기" autofocus>×</button></div>
+    <figure><img alt=""></figure>
+    <button type="button" class="previous" aria-label="이전 사진">‹</button>
+    <button type="button" class="next" aria-label="다음 사진">›</button>
+  </dialog>`;
 
 // Only the date is public. Count down to the start of that date in Brisbane (UTC+10).
 const weddingDay = Date.parse('2027-03-27T00:00:00+10:00');
@@ -166,3 +172,63 @@ updateCountdown();
 if (Date.now() < weddingDay + dayLength) {
   window.setInterval(updateCountdown, 1000);
 }
+
+const viewer = document.querySelector('.viewer');
+const viewerImage = viewer.querySelector('img');
+let photoIndex = 0;
+let entryOffset = 0;
+let photoTransition;
+viewerImage.addEventListener('load', () => {
+  if (!viewer.open || reducedMotion.matches || !viewerImage.animate) return;
+  photoTransition = viewerImage.animate([
+    { opacity: .35, transform: 'translateX(' + entryOffset + 'px)' },
+    { opacity: 1, transform: 'none' },
+  ], { duration: 260, easing: 'ease-out' });
+});
+reducedMotion.addEventListener?.('change', event => {
+  if (event.matches) photoTransition?.cancel();
+});
+function displayPhoto(index) {
+  photoTransition?.cancel();
+  entryOffset = viewer.open ? Math.sign(index - photoIndex) * 16 : 0;
+  photoIndex = (index + photos.length) % photos.length;
+  const [name, description] = photos[photoIndex];
+  viewerImage.src = '../assets/' + name + '.webp';
+  viewerImage.alt = description;
+  viewer.querySelector('.photo-count').textContent = (photoIndex + 1) + ' / ' + photos.length;
+}
+document.querySelector('.photographs').addEventListener('click', event => {
+  const button = event.target.closest('[data-photo]');
+  if (!button || viewer.open) return;
+  button.focus({ preventScroll: true });
+  displayPhoto(Number(button.dataset.photo));
+  viewer.showModal();
+  document.documentElement.classList.add('viewing-photo');
+});
+viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
+viewer.querySelector('.previous').addEventListener('click', () => displayPhoto(photoIndex - 1));
+viewer.querySelector('.next').addEventListener('click', () => displayPhoto(photoIndex + 1));
+viewer.addEventListener('close', () => {
+  if (viewer.open) return;
+  photoTransition?.cancel();
+  document.documentElement.classList.remove('viewing-photo');
+});
+viewer.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    displayPhoto(photoIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+  }
+});
+const frame = viewer.querySelector('figure');
+let touchStart;
+frame.addEventListener('touchstart', event => {
+  touchStart = event.touches.length === 1 ? event.touches[0] : null;
+}, { passive: true });
+frame.addEventListener('touchend', event => {
+  if (!touchStart || event.touches.length) return;
+  const dx = event.changedTouches[0].clientX - touchStart.clientX;
+  const dy = event.changedTouches[0].clientY - touchStart.clientY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) displayPhoto(photoIndex + (dx < 0 ? 1 : -1));
+  touchStart = null;
+}, { passive: true });
+frame.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
