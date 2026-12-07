@@ -8,26 +8,41 @@ const story = [
   ['2025. 08', '첫 대회', 'tournament'],
   ['2027. 03', '1000일', 'thousand'],
 ];
-const photos = [
-  ['ring', '반지 너머로 보이는 바닷가의 프러포즈'],
-  ['rackets', '돌담에 나란히 앉아 꽃으로 꾸민 라켓을 든 모습'],
-  ['forest-road', '긴 숲길 한가운데서 손을 잡은 두 사람'],
-  ['camellias', '동백꽃이 핀 정원에서의 포옹'],
-  ['garden-sequence', '꽃길에서 부케를 들고 마주 본 세 장면'],
-  ['shore', '노을이 내려앉은 해변을 걷는 두 사람'],
-  ['sunset-sequence', '주황빛 바닷가에서 함께한 세 장면'],
-];
+const photoCaptions = {
+  ring: '반지 너머로 보이는 바닷가의 프러포즈',
+  rackets: '돌담에 나란히 앉아 꽃으로 꾸민 라켓을 든 모습',
+  'forest-road': '긴 숲길 한가운데서 손을 잡은 두 사람',
+  camellias: '동백꽃이 핀 정원에서의 포옹',
+  'garden-sequence': '꽃길에서 부케를 들고 마주 본 세 장면',
+  shore: '노을이 내려앉은 해변을 걷는 두 사람',
+  'sunset-sequence': '주황빛 바닷가에서 함께한 세 장면',
+};
+const leadPhotos = {
+  camellia: ['camellias', 'garden-sequence'],
+  film: ['sunset-sequence', 'shore'],
+  forest: ['forest-road'],
+};
+const photoOrder = new Set([...(leadPhotos[theme] || []), ...Object.keys(photoCaptions)]);
+const photos = Array.from(photoOrder, name => [name, photoCaptions[name]]);
 const titles = {
   original: ['저희, 결혼합니다', '예식 일정', '우리의 이야기', '갤러리'],
   camellia: ['소중한 분들께', '결혼하는 날', '함께한 날들', '사진첩'],
   postcard: ['브리즈번에서 전합니다', '달력에 담은 날', '우리의 발자취', '엽서 속 두 사람'],
+  forest: ['소중한 분들께', '결혼하는 날', '우리의 이정표', '길 위의 사진첩'],
   film: ['결혼 소식을 전합니다', '우리의 결혼식', '두 사람의 시간', '필름 속 장면들'],
+};
+const sectionOrder = {
+  original: ['greeting', 'schedule', 'story', 'gallery'],
+  camellia: ['greeting', 'story', 'gallery', 'schedule'],
+  postcard: ['schedule', 'greeting', 'gallery', 'story'],
+  film: ['gallery', 'greeting', 'story', 'schedule'],
+  forest: ['story', 'greeting', 'schedule', 'gallery'],
 };
 const [greetingTitle, dateTitle, storyTitle, galleryTitle] = titles[theme];
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const cover = document.querySelector('.cover');
-const coverPhoto = cover.querySelector('.moon-photo, .arch img, .sea-print img, .negative img');
+const coverPhoto = cover.querySelector('img[fetchpriority="high"]');
 const startPhotoEntrance = () => cover.classList.add('photo-ready');
 if (coverPhoto.complete && coverPhoto.naturalWidth) startPhotoEntrance();
 else coverPhoto.addEventListener('load', startPhotoEntrance, { once: true });
@@ -63,24 +78,25 @@ const calendarRows = Array.from({ length: 5 }, (_, row) => {
   const cells = weekdays.map((_, column) => {
     const day = row * 7 + column;
     if (day < 1 || day > 31) return '<td></td>';
-    if (day === 27) return '<td><time datetime="2027-03-27" aria-label="3월 27일 결혼식">27</time></td>';
+    if (day === 27) return '<td><time datetime="2027-03-27" aria-label="3월 27일 결혼식">27<svg class="date-ring" viewBox="0 0 44 44" aria-hidden="true"><path pathLength="1" d="M32 5 C14 -2 0 11 3 26 C6 43 30 46 39 31 C46 19 39 6 26 4"/></svg></time></td>';
     return '<td>' + day + '</td>';
   });
   return '<tr>' + cells.join('') + '</tr>';
 }).join('');
 
-document.querySelector('#letter').innerHTML = `
-  <section class="greeting" aria-labelledby="greeting-title">
+const sections = {
+  greeting: `<section id="greeting" class="greeting" aria-labelledby="greeting-title">
     <h2 id="greeting-title">${greetingTitle}</h2>
     <div class="letter-paper">
-      <p class="letter-copy">특별한 날이 아니어도 서로를 웃게 하는 사람과<br>평범한 날들을 오래 나누며,<br>이제 더 넓은 세상에서의 새로운 내일을<br>함께 열어가려 합니다.<br>양가 가족들만 모시고 조용히 식을 올리게 되어<br>직접 모시지 못하는 점 양해 부탁드리며,<br>보내주시는 응원 잊지 않고 서로 아끼며<br>성실히 살겠습니다.</p>
+      <p class="letter-copy">특별한 날이 아니어도 서로를 웃게 하는 사람과<br>평범한 날들을 오래 나누며,<br>이제 더 넓은 세상에서의 새로운 내일을<br>함께 열어가려 합니다.</p>
+      <p class="letter-copy">양가 가족들만 모시고 조용히 식을 올리게 되어<br>직접 모시지 못하는 점 양해 부탁드리며,<br>보내주시는 응원 잊지 않고 서로 아끼며<br>성실히 살겠습니다.</p>
       <div class="family">
         <p>박희봉·이진명의 아들<strong>범주</strong></p>
         <p>박영환·최다온의 딸<strong>미현</strong></p>
       </div>
     </div>
-  </section>
-  <section class="schedule" aria-labelledby="schedule-title">
+  </section>`,
+  schedule: `<section id="schedule" class="schedule" aria-labelledby="schedule-title">
     <h2 id="schedule-title">${dateTitle}</h2>
     <p class="wedding-date"><time datetime="2027-03-27">2027년 3월 27일 토요일</time></p>
     <div class="almanac">
@@ -96,18 +112,25 @@ document.querySelector('#letter').innerHTML = `
       </div>
     </div>
     <p class="days-to-go"></p>
-  </section>
-  <section class="story" aria-labelledby="story-title">
+  </section>`,
+  story: `<section id="story" class="story" aria-labelledby="story-title">
     <h2 id="story-title">${storyTitle}</h2>
-    <ol class="timeline">
+    <div class="story-map">
+      <svg class="trail" aria-hidden="true">
+        <defs><clipPath id="read-trail" clipPathUnits="userSpaceOnUse"><rect width="100%" height="100%"/></clipPath></defs>
+        <path class="trail-guide"/><path class="trail-ink" clip-path="url(#read-trail)"/>
+      </svg>
+      <ol class="timeline">
       ${story.map(([date, name, image]) => `
         <li>
+          <span class="waypoint" aria-hidden="true"></span>
           ${theme === 'original' ? `<div class="keepsake"><img src="../assets/story-${image}.webp" alt="${name} 기념사진" loading="lazy"></div>` : ''}
           <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p>${name}</p></div>
         </li>`).join('')}
-    </ol>
-  </section>
-  <section class="gallery" aria-labelledby="gallery-title">
+      </ol>
+    </div>
+  </section>`,
+  gallery: `<section id="gallery" class="gallery" aria-labelledby="gallery-title">
     <h2 id="gallery-title">${galleryTitle}</h2>
     <div class="photographs">
       ${photos.map(([photo, description], index) => `
@@ -116,30 +139,15 @@ document.querySelector('#letter').innerHTML = `
         </a>`).join('')}
     </div>
     <p class="gallery-help">사진을 누르면 크게 보실 수 있습니다.</p>
-  </section>
+  </section>`,
+};
+document.querySelector('#letter').innerHTML = sectionOrder[theme].map(name => sections[name]).join('') + `
   <dialog class="viewer" aria-label="결혼 사진 크게 보기">
     <div class="viewer-top"><p class="photo-count" aria-live="polite"></p><button type="button" class="viewer-close" aria-label="사진 닫기" autofocus>×</button></div>
     <figure><img alt=""><figcaption></figcaption></figure>
     <button type="button" class="previous" aria-label="이전 사진">‹</button>
     <button type="button" class="next" aria-label="다음 사진">›</button>
   </dialog>`;
-
-if ('IntersectionObserver' in window) {
-  const enterView = new IntersectionObserver((entries, observer) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      observer.unobserve(entry.target);
-      if (!reducedMotion.matches && !entry.target.matches(':focus-within')) entry.target.classList.add('entering');
-    }
-  });
-  const letter = document.querySelector('#letter');
-  letter.querySelectorAll('section h2, .letter-paper, .almanac, .timeline li, .photo').forEach(item => enterView.observe(item));
-  const clearEntrance = event => {
-    if (event.animationName === 'letter-rise') event.target.classList.remove('entering');
-  };
-  letter.addEventListener('animationend', clearEntrance);
-  letter.addEventListener('animationcancel', clearEntrance);
-}
 
 // Only the date is public. Count down to the start of that date in Brisbane (UTC+10).
 const weddingDay = Date.parse('2027-03-27T00:00:00+10:00');
