@@ -99,7 +99,6 @@ h1, h2, p, figure, ol { margin: 0; }
 .address-lines h1 { padding-bottom: 1.7cqw; border-bottom: 1px solid #9aadb1; font: 400 9cqw/1.15 var(--serif); }
 .address-lines h1 i { font: 1.08em/1 var(--script); color: #8f5f59; }
 .address-lines p { margin-top: 2.4cqw; font: 3.4cqw/1.5 var(--serif); }
-.address-lines p span { font-family: Georgia, serif; font-style: italic; }
 
 .film-cover { background: #2a201d; color: #f6e5d0; }
 .film-meta {

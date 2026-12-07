@@ -27,7 +27,7 @@ const photos = Array.from(photoOrder, name => [name, photoCaptions[name]]);
 const titles = {
   original: ['저희, 결혼합니다', '예식 일정', '우리의 이야기', '갤러리'],
   camellia: ['소중한 분들께', '결혼하는 날', '함께한 날들', '사진첩'],
-  postcard: ['브리즈번에서 전합니다', '달력에 담은 날', '우리의 발자취', '엽서 속 두 사람'],
+  postcard: ['소중한 분들께', '달력에 담은 날', '우리의 발자취', '엽서 속 두 사람'],
   forest: ['소중한 분들께', '결혼하는 날', '우리의 이정표', '길 위의 사진첩'],
   film: ['결혼 소식을 전합니다', '우리의 결혼식', '두 사람의 시간', '필름 속 장면들'],
 };
@@ -105,7 +105,7 @@ const sections = {
         <thead><tr>${weekdays.map(name => '<th scope="col">' + name + '</th>').join('')}</tr></thead>
         <tbody>${calendarRows}</tbody>
       </table>
-      <div class="countdown" aria-label="브리즈번 현지 예식 날짜까지 남은 시간">
+      <div class="countdown" aria-label="예식 날짜까지 남은 시간">
         ${[['Day', '일'], ['Hour', '시간'], ['Min', '분'], ['Sec', '초']].map(([label, unit]) => `
           <div><span lang="en" aria-hidden="true">${label}</span><b>00</b><span class="sr-only">${unit}</span></div>
         `).join('')}
