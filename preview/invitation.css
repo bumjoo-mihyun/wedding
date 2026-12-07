@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-:root { color-scheme: light; --viewer-bg: #181614; }
+:root { color-scheme: light; --viewer-bg: #fff; }
 [hidden] { display: none !important; }
 body {
   margin: 0; -webkit-text-size-adjust: 100%;
@@ -278,21 +278,15 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .invitation-footer a { min-height: 44px; display: grid; place-items: center; font: 13px var(--sans); text-underline-offset: 4px; color: #655d54; }
 .fallback-greeting { text-align: center; padding: 48px 24px; line-height: 2; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.viewing-photo { overflow: hidden; overscroll-behavior: none; color-scheme: dark; }
+.viewing-photo { overflow: hidden; overscroll-behavior: none; }
 .viewing-photo, .viewing-photo body, .viewing-photo .invitation { background: var(--viewer-bg); }
 .viewer {
   position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; overflow: hidden;
-  padding: 0; border: 0; margin: 0; background: var(--viewer-bg); color: #b3b3b3; font-family: var(--sans);
+  padding: 0; border: 0; margin: 0; background: var(--viewer-bg); color: #6b6b6b; font-family: var(--sans);
 }
 .viewer[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
 .viewer-top:focus { outline: none; }
 .viewer::backdrop { background: var(--viewer-bg); }
-.viewer[open]::after {
-  content: ""; position: fixed; inset: auto 0 -1px; height: 5px; pointer-events: none;
-  /* Keep the gradient used in the KakaoTalk edge check. Both stops composite to the same dark color. */
-  background-color: var(--viewer-bg);
-  background-image: linear-gradient(to right, var(--viewer-bg) 50%, rgba(24, 22, 20, .99) 50%);
-}
 .viewer-top { display: flex; align-items: center; justify-content: flex-end; padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 3px; }
 .photo-count { font-size: 14px; font-variant-numeric: tabular-nums; }
 .viewer button { border: 0; padding: 0; width: 44px; height: 44px; line-height: 1; background: transparent; color: inherit; }
