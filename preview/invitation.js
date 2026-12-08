@@ -53,9 +53,9 @@ const photos = Array.from(photoOrder, name => [name, photoDescriptions[name]]);
 const titles = {
   original: ['저희, 결혼합니다', '결혼하는 날', '우리의 이야기', '갤러리'],
   camellia: ['저희, 결혼합니다', '결혼하는 날', '우리의 기록', '갤러리'],
-  postcard: ['소중한 분들께', 'Wedding Day', '함께한 순간들', 'Gallery'],
-  forest: ['저희, 결혼합니다', '결혼하는 날', '우리가 걸어온 길', 'Gallery'],
-  film: ['결혼 소식을 전합니다', '우리의 결혼식', '우리의 시간', 'Moments on Film'],
+  postcard: ['소중한 분들께', 'Wedding Day', 'Our Memory', 'Gallery'],
+  forest: ['저희, 결혼합니다', '결혼하는 날', '우리가 걸어온 길', '갤러리'],
+  film: ['결혼 소식을 전합니다', 'Wedding Day', 'Our Memory', 'Moments on Film'],
 };
 const sectionOrder = ['greeting', 'schedule', 'story', 'gallery'];
 const [greetingTitle, dateTitle, storyTitle, galleryTitle] = titles[theme];

@@ -637,20 +637,17 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
   applyPalette();
 
-  // A theme changes the page, the wording, the titles and the deeper accents together;
-  // a colour picked under 글자색 or 배경색 still goes on top of it.
+  // A theme changes the page, the wording and the accents together; the stylesheet works out the paler shades
+  // once the body carries data-scheme. A colour picked under 글자색 or 배경색 still goes on top of it.
   const schemes = colorThemes[theme] || [];
   if (!schemes.some(([id]) => id === state.scheme)) state.scheme = '';
   const schemeStyle = document.head.appendChild(document.createElement('style'));
   function applyScheme() {
     const colors = schemes.find(([id]) => id === state.scheme)?.[2];
-    schemeStyle.textContent = colors ? `body.${theme} {
-      --paper: ${colors.paper}; --ink: ${colors.ink}; --accent: ${colors.accent}; --deep: ${colors.deep}; --pill-ink: var(--deep);
-      --light: color-mix(in srgb, var(--paper), #fff 45%); --rule: color-mix(in srgb, var(--accent) 60%, transparent);
-      --tint: color-mix(in srgb, var(--accent) 7%, transparent); --pill: color-mix(in srgb, var(--accent) 11%, transparent);
-      --frame: color-mix(in srgb, var(--ink) 16%, transparent); --quiet: color-mix(in srgb, var(--ink) 78%, var(--paper));
-      --outside: color-mix(in srgb, var(--paper), #000 6%);
-    }` : '';
+    if (colors) document.body.dataset.scheme = state.scheme;
+    else delete document.body.dataset.scheme;
+    schemeStyle.textContent = colors
+      ? `body.${theme}[data-scheme] { ${Object.entries(colors).map(([name, value]) => `--${name}: ${value};`).join(' ')} }` : '';
   }
   applyScheme();
   const schemeList = panel.querySelector('.edit-scheme-list');

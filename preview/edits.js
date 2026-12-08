@@ -19,8 +19,9 @@ const fontChoices = [
   ['alex', ['Alex Brush (영문)', '"Alex Brush"']],
 ];
 const inkNames = { ink: '본문 글씨', accent: '제목·강조' };
-// Colour themes an edition can switch to as a whole: its page, wording, titles and deeper accents.
-// The paler shades (lines, tinted boxes, quieter wording) follow from these four.
+// Colour themes an edition can switch to as a whole. Each sets its page, wording and accent, plus what that
+// edition also needs: a deeper accent, the band behind the story, or a dark colour with the light wording on it.
+// The paler shades (lines, tinted boxes, quieter wording) follow from these in the stylesheet.
 const colorThemes = {
   original: [
     ['j1', 'J1 · 연살구', { paper: '#fcd4cc', ink: '#4a3034', accent: '#bf4469', deep: '#963352' }],
@@ -31,6 +32,30 @@ const colorThemes = {
     ['j6', 'J6 · 조개분홍', { paper: '#f6e8e9', ink: '#3e3337', accent: '#c24c7f', deep: '#9a3966' }],
     ['j7', 'J7 · 저녁 라일락', { paper: '#e5d7e9', ink: '#3b3145', accent: '#7e56a0', deep: '#614089' }],
     ['j8', 'J8 · 말린 장미', { paper: '#eec4c5', ink: '#47302f', accent: '#a0455d', deep: '#7b3447' }],
+  ],
+  camellia: [
+    ['petal', '동백 꽃잎', { paper: '#f9eeec', ink: '#3d2e2d', accent: '#9a3a3f', band: '#f1dedb' }],
+    ['leaf', '푸른 잎', { paper: '#f0f2e8', ink: '#2e3a2c', accent: '#4c6642', band: '#e2e9d8' }],
+    ['stone', '돌담', { paper: '#f3efe8', ink: '#38342f', accent: '#6e5444', band: '#e7e0d5' }],
+    ['sun', '겨울 햇살', { paper: '#fbf4e2', ink: '#3d3428', accent: '#94592b', band: '#f2e6c9' }],
+  ],
+  postcard: [
+    ['sky', '맑은 하늘', { paper: '#f0f5f8', ink: '#22384a', accent: '#2d5b84', band: '#e1ecf4' }],
+    ['sand', '모래사장', { paper: '#f8f3e8', ink: '#3b382f', accent: '#7d5f37', band: '#eee5d3' }],
+    ['coral', '산호초', { paper: '#fbf0ed', ink: '#3e3135', accent: '#9a464b', band: '#f4e0dc' }],
+    ['deep', '깊은 바다', { paper: '#eef3f3', ink: '#1f3440', accent: '#1f4d62', band: '#dce8ea' }],
+  ],
+  film: [
+    ['gold', '황금빛 노을', { paper: '#fbf3e3', ink: '#3d2c1f', accent: '#8d511d', band: '#f2e1c4', dark: '#33261b', glow: '#f7e9d2' }],
+    ['rose', '분홍 노을', { paper: '#faf0ee', ink: '#3e2a2d', accent: '#9c4556', band: '#f1dddd', dark: '#33232a', glow: '#f7e6e6' }],
+    ['dusk', '보랏빛 황혼', { paper: '#f3eef4', ink: '#33293a', accent: '#68497f', band: '#e5dcea', dark: '#2a2231', glow: '#efe7f4' }],
+    ['mono', '흑백 필름', { paper: '#f4f2ee', ink: '#2c2a28', accent: '#55504a', band: '#e5e1da', dark: '#262524', glow: '#f1eee8' }],
+  ],
+  forest: [
+    ['moss', '이끼 숲', { paper: '#f2f4e7', ink: '#26352a', accent: '#4e6a39', dark: '#2e3d26', glow: '#f3f3e0' }],
+    ['birch', '자작나무', { paper: '#f6f5f0', ink: '#2f3230', accent: '#5b604f', dark: '#383c36', glow: '#f5f3ed' }],
+    ['autumn', '가을 숲', { paper: '#f9f1e4', ink: '#3b2c20', accent: '#83522a', dark: '#3d2d20', glow: '#f7ead8' }],
+    ['mist', '새벽 안개', { paper: '#eff4f3', ink: '#25343a', accent: '#426167', dark: '#283c40', glow: '#eef5f3' }],
   ],
 };
 const themeNames = new Map(Object.values(colorThemes).flat().map(([id, name]) => [id, name]));
