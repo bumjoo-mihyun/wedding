@@ -28,3 +28,16 @@ img { pointer-events: none; -webkit-touch-callout: none; -webkit-user-drag: none
   font: 14px/1.45 var(--sans); text-align: center; pointer-events: none;
 }
 .share-status:empty { padding: 0; }
+
+/* Phone-sized frame for viewing the page on a computer */
+.phone-frame { padding: 0; border: 0; background: transparent; overflow: visible; }
+.phone-frame::backdrop { background: #29231fe8; }
+.phone-frame iframe {
+  display: block; box-sizing: content-box; width: 390px; height: min(844px, 100vh - 68px);
+  border: 10px solid #1d1a18; border-radius: 46px; background: #fff;
+}
+.phone-close {
+  position: absolute; top: 0; left: calc(100% + 14px); width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: #f8f5ee; color: #312d27; font: 26px/1 var(--sans); cursor: pointer;
+}
+@media (max-width: 600px) { [data-phone] { display: none; } }

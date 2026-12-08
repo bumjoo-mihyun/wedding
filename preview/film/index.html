@@ -17,16 +17,19 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="해 질 녘 바닷가를 한 컷의 필름처럼 담은 청첩장">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="../type.css?v=4">
-  <link rel="stylesheet" href="../invitation.css?v=14">
+  <link rel="stylesheet" href="../type.css?v=5">
+  <link rel="stylesheet" href="../invitation.css?v=28">
   <script src="../vendor/swiper-14.5.0.min.js" defer></script>
-  <script src="../invitation.js?v=11" defer></script>
+  <script src="../invitation.js?v=13" defer></script>
   <script src="../reading.js?v=3" defer></script>
   <script src="../share.js" defer></script>
+  <script src="../edit.js?v=12" defer></script>
+  <script src="../tools.js?v=2" defer></script>
   <script src="../../assets/photo-interactions.js" defer></script>
 </head>
 <body class="film">
   <main class="invitation">
+    <a class="edit-entry" href="?edit">편집 모드</a>
     <header class="cover film-cover">
       <div class="film-meta"><span lang="en">Brisbane, Australia</span><time datetime="2027-03-27">27 MAR 2027</time></div>
       <div class="negative">
@@ -46,7 +49,10 @@
         </span>
         공유하기
       </button>
-      <a href="../index.html">← 시안 모음</a>
+      <nav class="page-links" aria-label="시안 도구">
+        <a href="../index.html">← 시안 모음</a>
+        <button type="button" data-phone>모바일 화면</button>
+      </nav>
     </footer>
   </main>
   <p class="share-status" role="status"></p>

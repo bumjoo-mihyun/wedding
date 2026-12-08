@@ -134,7 +134,7 @@ const sections = {
     <h2 id="gallery-title">${galleryTitle}</h2>
     <div class="photographs" id="gallery-edge-check">
       ${photos.map(([photo, description], index) => `
-        <button type="button" data-photo="${index}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
+        <button type="button" data-photo="${index}" data-name="${photo}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
           <img src="../assets/thumb-${photo}.webp" alt="${description}" loading="lazy" decoding="async">
         </button>`).join('')}
     </div>
@@ -163,6 +163,9 @@ const dayLength = 86400000;
 const countdown = document.querySelector('.countdown');
 const digits = countdown.querySelectorAll('b');
 const dayMessage = document.querySelector('.days-to-go');
+// Only the number changes each second, so the words around it can be edited in edit mode.
+dayMessage.innerHTML = '범주 ♥ 미현의 결혼식이 <span class="days-left"></span>일 남았습니다.';
+const daysLeft = dayMessage.querySelector('.days-left');
 function updateCountdown() {
   const remaining = weddingDay - Date.now();
   countdown.hidden = remaining <= 0;
@@ -175,7 +178,7 @@ function updateCountdown() {
   const seconds = Math.floor(remaining / 1000);
   const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
   values.forEach((value, i) => { digits[i].textContent = String(value).padStart(2, '0'); });
-  dayMessage.textContent = '범주 ♥ 미현의 결혼식이 ' + Math.ceil(remaining / dayLength) + '일 남았습니다.';
+  daysLeft.textContent = Math.ceil(remaining / dayLength);
 }
 updateCountdown();
 if (Date.now() < weddingDay + dayLength) {

@@ -17,16 +17,19 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="달빛 아래 프러포즈와 분홍빛 손글씨를 담은 청첩장">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="../type.css?v=4">
-  <link rel="stylesheet" href="../invitation.css?v=14">
+  <link rel="stylesheet" href="../type.css?v=5">
+  <link rel="stylesheet" href="../invitation.css?v=28">
   <script src="../vendor/swiper-14.5.0.min.js" defer></script>
-  <script src="../invitation.js?v=11" defer></script>
+  <script src="../invitation.js?v=13" defer></script>
   <script src="../reading.js?v=3" defer></script>
   <script src="../share.js" defer></script>
+  <script src="../edit.js?v=12" defer></script>
+  <script src="../tools.js?v=2" defer></script>
   <script src="../../assets/photo-interactions.js" defer></script>
 </head>
 <body class="original">
   <main class="invitation">
+    <a class="edit-entry" href="?edit">편집 모드</a>
     <header class="cover moon-cover">
       <img class="moon-photo" src="../assets/moonrise.webp" width="1003" height="1920" alt="Will You Marry Me? 초승달이 뜬 바닷가에서 꽃을 건네는 범주와 미현" fetchpriority="high">
       <h1 class="moon-names" lang="en"><span>BUMJOO</span><i>&amp;</i><span>MIHYUN</span></h1>
@@ -47,7 +50,10 @@
         </span>
         공유하기
       </button>
-      <a href="../index.html">← 시안 모음</a>
+      <nav class="page-links" aria-label="시안 도구">
+        <a href="../index.html">← 시안 모음</a>
+        <button type="button" data-phone>모바일 화면</button>
+      </nav>
     </footer>
   </main>
   <p class="share-status" role="status"></p>
