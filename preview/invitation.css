@@ -8,8 +8,8 @@ body {
   background: #e9e4da; color: var(--ink); font-family: var(--serif);
 }
 body.original {
-  --paper: #fdfdfd; --ink: #333; --accent: #ff44a3; --light: #fff0f7; --rule: #ff44a399;
-  background: #f8fbff; font-family: NanumBarunpen, var(--sans);
+  --paper: #f4eef2; --ink: #333; --accent: #ff44a3; --light: #fff0f7; --rule: #ff44a399;
+  background: #e9e0e7; font-family: NanumBarunpen, var(--sans);
 }
 body.camellia { --paper: #fbf7ec; --accent: #674b43; --light: #eeeedd; --rule: #babc9f; background: #e4e3d8; }
 body.postcard { --paper: #f7f7ef; --ink: #253f4a; --accent: #345c6a; --light: #e6eeec; --rule: #aababd; background: #e0e8e8; }
@@ -37,8 +37,8 @@ h1, h2, p, figure, ol { margin: 0; }
 .moon-names span:first-child { text-align: right; }
 .moon-names i { font: normal 600 20px/1 var(--serif); text-align: center; }
 .moon-date, .moon-place { position: absolute; width: 100%; text-align: center; font-size: 16px; line-height: 20px; }
-.moon-date { top: 83.98%; }
-.moon-place { top: 87.74%; }
+.moon-date { top: 81.48%; }
+.moon-place { top: 85.24%; }
 .opening {
   position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; display: grid; place-items: center;
   border: 0; padding: 0; background: #fff5f0; color: #b76e79; font: 400 69px/1.3 var(--script);
@@ -143,7 +143,6 @@ h1, h2, p, figure, ol { margin: 0; }
 .original .letter-paper { border-radius: 10px; border-color: #d9d9d9; padding-inline: 24px; }
 .letter-copy { max-width: 320px; margin: auto; font-size: 15px; line-height: 2.35; letter-spacing: -.055em; word-break: keep-all; }
 body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
-.camellia .letter-copy { text-align: left; }
 .original .letter-copy { max-width: 280px; font-size: 16px; line-height: 2.375; letter-spacing: -.05em; }
 .family { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px 32px; margin-top: 40px; font-size: 13px; color: #696256; }
 .family strong { display: block; margin-top: 8px; color: var(--ink); font-size: 19px; font-weight: 400; }
@@ -217,12 +216,15 @@ body:not(.original) .keepsake { width: 100%; min-width: 0; padding: 5px; }
 body:not(.original) .milestone time { font: italic 16px/1.4 Georgia, serif; color: var(--accent); }
 body:not(.original) .milestone p { margin-top: 4px; font: 400 20px/1.5 var(--serif); }
 .camellia .story { background: #e9ecdf; }
-.camellia .story-map { --trail-color: #677d56; max-width: 280px; }
+.camellia .story-map { --trail-color: #677d56; max-width: 310px; }
 .camellia .timeline li { padding-inline: 54px 8px; text-align: left; }
+body.camellia .timeline li { grid-template-columns: minmax(0, 96px) minmax(0, 1fr); }
 .camellia .waypoint { left: 19px; width: 13px; height: 20px; border-radius: 12px 0; rotate: 23deg; }
 .camellia li:nth-child(even) .waypoint { rotate: -25deg; border-radius: 0 12px; }
 .camellia .milestone { width: 100%; padding-block: 7px; border-bottom: 1px solid #b9c5aa; }
 .camellia .timeline li:nth-child(2) .milestone p { font-size: 19px; } /* '우리가 된 날' at 95%, as sent back from edit mode */
+.camellia .milestone p { word-break: keep-all; }
+.camellia .milestone small { display: block; font-size: 14px; }
 .postcard .story { background: #e4eeeb; }
 .postcard .story-map { max-width: 286px; }
 .postcard .timeline li { padding-left: 35px; }
@@ -275,7 +277,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .original .invitation-footer { padding-top: 124px; }
 .share-invite { display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: transparent; font-size: 13px; }
 .share-invite > span { width: 56px; height: 56px; border-radius: 50%; background: var(--light); display: grid; place-items: center; }
-.original .share-invite > span { background: #f3f4f6; color: #6a7282; }
+.original .share-invite > span { background: #fff; color: #6a7282; }
 .invitation-footer a { min-height: 44px; display: grid; place-items: center; font: 13px var(--sans); text-underline-offset: 4px; color: #655d54; }
 .fallback-greeting { text-align: center; padding: 48px 24px; line-height: 2; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

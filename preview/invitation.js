@@ -3,12 +3,13 @@
 const theme = document.body.className;
 // The camellia and forest drafts use the wording sent back from their edit mode.
 const story = {
+  // The fourth item, when there is one, follows the name in smaller type.
   camellia: [
-    ['2023. 07', '첫 만남 in 대회장', 'meeting'],
+    ['2023. 07', '첫 만남', 'meeting', 'in 대회장'],
     ['2024. 07', '우리가 된 날', 'dating'],
-    ['2025. 01', '첫 여행 to Sydney', 'trip'],
-    ['2025. 08', '함께한 첫 대회 in Jeju', 'tournament'],
-    ['2027. 03', '1000일, 그리고 결혼', 'thousand'],
+    ['2025. 01', '첫 여행', 'trip', 'to Sydney'],
+    ['2025. 08', '함께한 첫 대회', 'tournament', 'in Jeju'],
+    ['2027. 03', '1000일,', 'thousand', '그리고 결혼'],
   ],
   forest: [
     ['2023. 07', '첫 만남 in 대회장', 'meeting'],
@@ -47,13 +48,7 @@ const titles = {
   forest: ['저희, 결혼합니다', '결혼하는 날', '우리가 걸어온 길', 'Gallery'],
   film: ['결혼 소식을 전합니다', '우리의 결혼식', '두 사람의 시간', '필름 속 장면들'],
 };
-const sectionOrder = {
-  original: ['greeting', 'schedule', 'story', 'gallery'],
-  camellia: ['greeting', 'story', 'gallery', 'schedule'],
-  postcard: ['schedule', 'greeting', 'gallery', 'story'],
-  film: ['gallery', 'greeting', 'story', 'schedule'],
-  forest: ['story', 'greeting', 'schedule', 'gallery'],
-};
+const sectionOrder = ['greeting', 'schedule', 'story', 'gallery'];
 const [greetingTitle, dateTitle, storyTitle, galleryTitle] = titles[theme];
 const promise = ['camellia', 'forest'].includes(theme)
   ? '양가 가족들만 모시고 조용히 식을 올리게 되어<br>직접 모시지 못하는 점 양해 부탁드리며,<br>보내주시는 응원 잊지 않고<br>서로 아끼며 성실히 살겠습니다.'
@@ -140,11 +135,11 @@ const sections = {
         <path class="trail-guide"/><path class="trail-ink" clip-path="url(#read-trail)"/>
       </svg>
       <ol class="timeline">
-      ${story.map(([date, name, image]) => `
+      ${story.map(([date, name, image, note]) => `
         <li>
           <span class="waypoint" aria-hidden="true"></span>
-          <div class="keepsake"><img src="../assets/story-${image}.webp" alt="${name} 기념사진" loading="lazy"></div>
-          <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p>${name}</p></div>
+          <div class="keepsake"><img src="../assets/story-${image}.webp" alt="${note ? name + ' ' + note : name} 기념사진" loading="lazy"></div>
+          <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p>${name}${note ? ` <small>${note}</small>` : ''}</p></div>
         </li>`).join('')}
       </ol>
     </div>
@@ -159,7 +154,7 @@ const sections = {
     </div>
   </section>`,
 };
-document.querySelector('#letter').innerHTML = sectionOrder[theme].map(name => sections[name]).join('') + `
+document.querySelector('#letter').innerHTML = sectionOrder.map(name => sections[name]).join('') + `
   <dialog class="viewer" aria-label="결혼 사진 크게 보기">
     <div class="viewer-top" tabindex="-1" autofocus><button type="button" class="viewer-close" aria-label="사진 닫기">×</button></div>
     <figure><div class="photo-strip">
