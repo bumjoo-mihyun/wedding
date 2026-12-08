@@ -1,7 +1,23 @@
 'use strict';
 
 const theme = document.body.className;
-const story = [
+// The camellia and forest drafts use the wording sent back from their edit mode.
+const story = {
+  camellia: [
+    ['2023. 07', '첫 만남 in 대회장', 'meeting'],
+    ['2024. 07', '우리가 된 날', 'dating'],
+    ['2025. 01', '첫 여행 to Sydney', 'trip'],
+    ['2025. 08', '함께한 첫 대회 in Jeju', 'tournament'],
+    ['2027. 03', '1000일, 그리고 결혼', 'thousand'],
+  ],
+  forest: [
+    ['2023. 07', '첫 만남 in 대회장', 'meeting'],
+    ['2024. 07', '우리가 된 날', 'dating'],
+    ['2025. 01', '첫 여행 to Sydney', 'trip'],
+    ['2025. 08', '첫 대회 in Jeju', 'tournament'],
+    ['2027. 03', '1000일, 그리고 결혼', 'thousand'],
+  ],
+}[theme] || [
   ['2022. 10', '첫 만남', 'meeting'],
   ['2024. 07', '연애 시작', 'dating'],
   ['2025. 01', '첫 여행', 'trip'],
@@ -26,9 +42,9 @@ const photoOrder = new Set([...(leadPhotos[theme] || []), ...Object.keys(photoDe
 const photos = Array.from(photoOrder, name => [name, photoDescriptions[name]]);
 const titles = {
   original: ['저희, 결혼합니다', '예식 일정', '우리의 이야기', '갤러리'],
-  camellia: ['소중한 분들께', '결혼하는 날', '함께한 날들', '사진첩'],
+  camellia: ['저희, 결혼합니다', '결혼하는 날', '우리의 기록', '갤러리'],
   postcard: ['소중한 분들께', '달력에 담은 날', '우리의 발자취', '엽서 속 두 사람'],
-  forest: ['소중한 분들께', '결혼하는 날', '우리의 이정표', '길 위의 사진첩'],
+  forest: ['저희, 결혼합니다.', '결혼하는 날', '우리가 걸어온 길', 'Gallery'],
   film: ['결혼 소식을 전합니다', '우리의 결혼식', '두 사람의 시간', '필름 속 장면들'],
 };
 const sectionOrder = {
@@ -39,6 +55,9 @@ const sectionOrder = {
   forest: ['story', 'greeting', 'schedule', 'gallery'],
 };
 const [greetingTitle, dateTitle, storyTitle, galleryTitle] = titles[theme];
+const promise = ['camellia', 'forest'].includes(theme)
+  ? '양가 가족들만 모시고 조용히 식을 올리게 되어<br>직접 모시지 못하는 점 양해 부탁드리며,<br>보내주시는 응원 잊지 않고<br>서로 아끼며 성실히 살겠습니다.'
+  : '양가 가족들만 모시고 조용히 식을 올리게 되어<br>직접 모시지 못하는 점 양해 부탁드리며,<br>보내주시는 응원 잊지 않고 서로 아끼며<br>성실히 살겠습니다.';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const cover = document.querySelector('.cover');
@@ -89,7 +108,7 @@ const sections = {
     <h2 id="greeting-title">${greetingTitle}</h2>
     <div class="letter-paper">
       <p class="letter-copy">특별한 날이 아니어도 서로를 웃게 하는 사람과<br>평범한 날들을 오래 나누며,<br>이제 더 넓은 세상에서의 새로운 내일을<br>함께 열어가려 합니다.</p>
-      <p class="letter-copy">양가 가족들만 모시고 조용히 식을 올리게 되어<br>직접 모시지 못하는 점 양해 부탁드리며,<br>보내주시는 응원 잊지 않고 서로 아끼며<br>성실히 살겠습니다.</p>
+      <p class="letter-copy">${promise}</p>
       <div class="family">
         <p>박희봉·이진명의 아들<strong>범주</strong></p>
         <p>박영환·최다온의 딸<strong>미현</strong></p>

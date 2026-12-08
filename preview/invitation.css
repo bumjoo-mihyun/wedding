@@ -222,6 +222,7 @@ body:not(.original) .milestone p { margin-top: 4px; font: 400 20px/1.5 var(--ser
 .camellia .waypoint { left: 19px; width: 13px; height: 20px; border-radius: 12px 0; rotate: 23deg; }
 .camellia li:nth-child(even) .waypoint { rotate: -25deg; border-radius: 0 12px; }
 .camellia .milestone { width: 100%; padding-block: 7px; border-bottom: 1px solid #b9c5aa; }
+.camellia .timeline li:nth-child(2) .milestone p { font-size: 19px; } /* '우리가 된 날' at 95%, as sent back from edit mode */
 .postcard .story { background: #e4eeeb; }
 .postcard .story-map { max-width: 286px; }
 .postcard .timeline li { padding-left: 35px; }
