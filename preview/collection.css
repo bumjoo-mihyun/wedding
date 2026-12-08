@@ -43,6 +43,16 @@ h1 { margin: 0; font: 400 clamp(32px, 5.2vw, 74px)/1.25 var(--serif); letter-spa
 h1 em { color: #81534a; font-style: normal; }
 .collection-date { margin: 0 0 .3em; text-align: right; font-size: 12px; line-height: 1.9; color: #6a5f52; }
 .collection-date time { font: 18px/1.5 Georgia, serif; letter-spacing: .065em; color: #39332e; white-space: nowrap; }
+.edits {
+  margin: 0 0 clamp(30px, 4vw, 52px); padding: 18px 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px 28px;
+  border: 1px solid #b8ac9c;
+}
+.edits[hidden] { display: none; }
+.edits h2 { margin: 0; font: 500 13px/1.4 var(--sans); letter-spacing: .04em; }
+.edits p { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: #6a5f52; word-break: keep-all; }
+.edits ul { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; word-break: keep-all; }
+.edits .tool { flex: none; border-color: #312d27; background: #312d27; color: #f8f5ee; }
 .shelf-heading { margin: 0 0 17px; font: 500 13px/1.4 var(--sans); letter-spacing: .04em; }
 .shelf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(18px, 2.5vw, 36px); }
 .alternatives { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -98,6 +108,8 @@ h1 em { color: #81534a; font-style: normal; }
   .alternatives .mount { aspect-ratio: 1; }
   .alternatives .choice-info { margin-top: 10px; }
   .shelf-heading { font-size: 12px; margin-bottom: 12px; }
+  .edits { flex-direction: column; align-items: stretch; margin-bottom: 28px; padding: 16px; }
+  .edits .tool { min-height: 40px; }
   .choice-info p { font-size: 12px; margin-top: 3px; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {

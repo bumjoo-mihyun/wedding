@@ -34,4 +34,25 @@
       link.href = address;
     }
   });
+  // Coming back from an edition in edit mode keeps the switch on.
+  if (editing) editSwitch?.click();
+
+  // On the collection, what edit mode changed in every edition, copied in one go.
+  const edits = document.querySelector('.edits');
+  if (edits) {
+    let gathered;
+    // Gathered each time the page shows, back from an edition too, so a tap copies at once.
+    addEventListener('pageshow', async () => {
+      gathered = await gatherEdits();
+      edits.querySelector('ul').replaceChildren(...gathered.summary.map(text => Object.assign(document.createElement('li'), { textContent: text })));
+      const files = edits.querySelector('.edits-files');
+      files.textContent = `${gathered.files}은 복사되지 않으니 따로 보내주세요.`;
+      files.hidden = !gathered.files;
+      edits.hidden = !gathered.text;
+    });
+    edits.querySelector('[data-copy-edits]').addEventListener('click', async () => {
+      if (await copyText(gathered.text)) say('복사했어요. 청첩장을 만들어준 분께 보내주세요.');
+      else window.prompt('아래 내용을 길게 눌러 복사해 주세요.', gathered.text);
+    });
+  }
 }

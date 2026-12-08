@@ -1,16 +1,16 @@
 'use strict';
 
 // Opened with ?edit, each edition lets the couple try its own wording, fonts and photos.
-// Changes stay in this browser until "보내기" gathers them into one file for whoever publishes the page.
+// Changes stay in this browser until "보내기" copies every edition's changes as one text for whoever publishes the page.
 if (new URLSearchParams(location.search).has('edit')) {
   const theme = document.body.className;
-  const edition = document.title.split(' · ').pop();
   const storageKey = 'wedding-edit:' + theme;
-  const state = { text: {}, titleFont: '', bodyFont: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], ...JSON.parse(localStorage.getItem(storageKey)) };
+  const state = loadEdits(theme);
   const save = () => localStorage.setItem(storageKey, JSON.stringify(state));
   const root = document.documentElement;
   const previewing = () => root.classList.contains('edit-preview');
   root.classList.add('editing');
+  document.querySelector('.top-links a').search = 'edit';
 
   // The panel at the bottom shows one part at a time: the main buttons, or the font, menu or sending part.
   const panel = document.createElement('aside');
@@ -60,7 +60,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     <div data-mode="send" hidden>
       <div class="edit-sheet-head"><strong>고친 내용 보내기</strong><button type="button" data-open="main">닫기</button></div>
       <ul class="edit-summary"></ul>
-      <p class="edit-note">복사한 뒤 청첩장을 만들어준 분께 보내주세요.</p>
+      <p class="edit-note">모든 시안에서 고친 내용을 한 번에 복사해요. 복사한 뒤 청첩장을 만들어준 분께 보내주세요.</p>
       <p class="edit-send-files" hidden></p>
       <button type="button" class="edit-primary edit-wide" data-send>복사하기</button>
     </div>`;
@@ -116,7 +116,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       <ol>
         <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 글자 크기와 색상도 바꿔요. 전체 글꼴과 색은 아래 '글꼴·색'에서 한 번에 바꿔요.</span></li>
         <li><span><b>사진은 꾹 누른 채 끌어서</b> 순서를 옮겨요. 사진을 누르면 나오는 앞으로 · 뒤로 버튼도 써요. <span data-story></span> 사진은 '사진 바꾸기'로 다른 사진을 넣어요.</span></li>
-        <li><span><b>다 고쳤으면 '보내기'</b>에서 '복사하기'를 누르고, 청첩장을 만들어준 분께 보내주세요. 받은 내용으로 청첩장을 고쳐 드려요.</span></li>
+        <li><span><b>다 고쳤으면 '보내기'</b>에서 '복사하기'를 누르고, 청첩장을 만들어준 분께 보내주세요. 다른 시안에서 고친 내용도 한 번에 복사돼요.</span></li>
       </ol>
       <p>고친 내용은 이 기기에만 저장되고 손님에게는 보이지 않아요. 편집 모드를 종료하면 고친 내용이 지워져요.</p>
       <form method="dialog"><button value="yes" class="edit-dialog-ok">시작하기</button></form>`);
@@ -133,7 +133,7 @@ if (new URLSearchParams(location.search).has('edit')) {
 
   // Wording: every piece of visible text can be typed over, except the live countdown numbers and the calendar.
   // Each line is saved under its original wording, so the sent file reads as "before": "after".
-  const fixed = '.edit-entry, .countdown, .days-left, table, .viewer, .opening, .sr-only, .invitation-footer, noscript';
+  const fixed = '.top-links, .countdown, .days-left, table, .viewer, .opening, .sr-only, .invitation-footer, noscript';
   const isWords = node => node.nodeType === Node.TEXT_NODE && node.textContent.trim();
   const editables = [];
   function collect(element) {
@@ -374,20 +374,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     .join('\n');
 
   // Fonts: the ones this site carries, plus files added on this device. Each choice is shown in its own letters.
-  const fonts = new Map([
-    ['', ['시안 기본']],
-    ['myeongjo', ['나눔명조', '"Invitation Myeongjo"']],
-    ['batang', ['고운바탕', '"Gowun Batang"']],
-    ['songmyung', ['송명', '"Song Myung"']],
-    ['diphylleia', ['디필레이아', 'Diphylleia']],
-    ['gothic', ['고딕', 'var(--sans)']],
-    ['dodum', ['고운돋움', '"Gowun Dodum"']],
-    ['barunpen', ['나눔바른펜', 'NanumBarunpen']],
-    ['pen', ['나눔손글씨 펜', '"Nanum Pen"']],
-    ['gamja', ['감자꽃', '"Gamja Flower"']],
-    ['melody', ['하이멜로디', '"Hi Melody"']],
-    ['alex', ['Alex Brush (영문)', '"Alex Brush"']],
-  ]);
+  const fonts = new Map(fontChoices);
   const fontTargets = {
     titleFont: '#letter h2',
     bodyFont: '#letter :is(.letter-copy, .family, .milestone time, .milestone p, .wedding-date, .days-to-go)',
@@ -477,7 +464,6 @@ if (new URLSearchParams(location.search).has('edit')) {
   const sections = [...document.querySelectorAll('#letter > section')];
   const sectionName = section => section.querySelector('h2')?.textContent.trim() || section.id;
   const themeColor = name => getComputedStyle(document.body).getPropertyValue(name).trim();
-  const inkNames = { ink: '본문 글씨', accent: '제목·강조' };
   const originalInks = { ink: themeColor('--ink'), accent: themeColor('--accent') };
   const originalPaper = themeColor('--paper');
   const isClear = color => color === 'transparent' || color === 'rgba(0, 0, 0, 0)';
@@ -604,10 +590,13 @@ if (new URLSearchParams(location.search).has('edit')) {
     return place < 0 ? Infinity : place;
   };
   gallery.append(...[...gallery.children].sort((a, b) => rank(a) - rank(b)));
+  // An order back where it started is saved as no order, so other pages can tell it has not changed.
   function savePhotoOrder() {
-    state.photos = Array.from(gallery.children, photo => photo.dataset.name);
+    const order = Array.from(gallery.children, photo => photo.dataset.name);
+    state.photos = order.join() === originalOrder.join() ? [] : order;
     save();
   }
+  if (state.photos.length && state.photos.join() === originalOrder.join()) savePhotoOrder();
   let drag;
   let dragged = false;
   function startDrag() {
@@ -667,13 +656,11 @@ if (new URLSearchParams(location.search).has('edit')) {
   const pictureShelf = window.caches?.open('wedding-photos');
   const pictureAddress = keepsake => `/wedding-photos/${theme}/${keepsake.dataset.picture}`;
   const keepsakes = [...document.querySelectorAll('.keepsake')];
-  const changedPictures = new Set();
   const pictureInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', className: 'sr-only' });
   document.body.append(pictureInput);
   let changing;
   function showPicture(keepsake, picture) {
     keepsake.querySelector('img').src = URL.createObjectURL(picture);
-    changedPictures.add(keepsake);
   }
   // Phone photos are large; a smaller copy is plenty for these little frames.
   async function shrink(file) {
@@ -719,76 +706,26 @@ if (new URLSearchParams(location.search).has('edit')) {
     tell('사진을 바꿨어요.');
   });
 
-  // Sending: the changes are copied as text, to paste into a chat with whoever publishes the page.
-  // Photos and added font files cannot travel as text, so the sheet asks for them to be sent separately.
-  const fontName = setting => fonts.get(state[setting])?.[0] || '시안 기본';
-  const orderChanged = () => state.photos.length > 0 && state.photos.join() !== originalOrder.join();
-  function changeList() {
-    const list = [];
-    const wording = Object.keys(state.text).length;
-    const sizes = Object.keys(state.sizes).length;
-    if (wording) list.push(`문구 ${wording}곳`);
-    if (sizes) list.push(`글자 크기 ${sizes}곳`);
-    const colors = Object.keys(state.colors).length;
-    const backgrounds = Object.keys(state.backgrounds).length;
-    if (colors) list.push(`글자색 ${colors}곳`);
-    if (backgrounds) list.push(`배경색 ${backgrounds}곳`);
-    const inks = Object.keys(state.inks).map(name => inkNames[name]);
-    const papers = Object.keys(state.papers).length;
-    if (inks.length) list.push(`전체 글자색: ${inks.join(', ')}`);
-    if (papers) list.push(`구간 배경색 ${papers}곳`);
-    if (state.titleFont) list.push(`제목 글꼴: ${fontName('titleFont')}`);
-    if (state.bodyFont) list.push(`본문 글꼴: ${fontName('bodyFont')}`);
-    if (orderChanged()) list.push('사진 순서');
-    if (changedPictures.size) list.push(`'${storyTitle}' 사진 ${changedPictures.size}장`);
-    return list;
-  }
+  // Sending: every edition's changes are copied as one text (see edits.js), to paste into a chat with whoever
+  // publishes the page. Photos and added font files cannot travel as text, so the sheet asks for them separately.
   const summary = panel.querySelector('.edit-summary');
   const sendButton = panel.querySelector('[data-send]');
   const sendFiles = panel.querySelector('.edit-send-files');
-  const separateFiles = () => [
-    changedPictures.size && '바꾼 사진',
-    [state.titleFont, state.bodyFont].some(id => id.startsWith('upload-')) && '직접 넣은 글꼴 파일',
-  ].filter(Boolean).join('과 ');
-  function prepareSending() {
-    const list = changeList();
-    summary.replaceChildren(...(list.length ? list : ['아직 고친 내용이 없어요.'])
+  // The text is made when the sheet opens, so the tap on the button only copies it, as Safari requires.
+  let sending;
+  async function prepareSending() {
+    sendButton.disabled = true;
+    sending = await gatherEdits({ [theme]: state });
+    summary.replaceChildren(...(sending.summary.length ? sending.summary : ['아직 고친 내용이 없어요.'])
       .map(text => Object.assign(document.createElement('li'), { textContent: text })));
-    sendButton.disabled = !list.length;
-    const files = separateFiles();
-    sendFiles.textContent = `${files}은 복사되지 않으니 따로 보내주세요.`;
-    sendFiles.hidden = !files;
-  }
-  async function copyText(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Some in-app browsers give no clipboard access; selecting the text and copying it still works there.
-      const box = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
-      box.style.cssText = 'position: fixed; top: 0; left: 0; opacity: 0;';
-      document.body.append(box);
-      box.select();
-      box.setSelectionRange(0, text.length);
-      const copied = document.execCommand('copy');
-      box.remove();
-      return copied;
-    }
+    sendButton.disabled = !sending.text;
+    sendFiles.textContent = `${sending.files}은 복사되지 않으니 따로 보내주세요.`;
+    sendFiles.hidden = !sending.files;
   }
   sendButton.addEventListener('click', async () => {
-    const report = {
-      edition, theme,
-      text: state.text,
-      titleFont: fontName('titleFont'), bodyFont: fontName('bodyFont'),
-      sizes: Object.fromEntries(Object.entries(state.sizes).map(([key, size]) => [key, size + '%'])),
-      colors: state.colors, backgrounds: state.backgrounds, inks: state.inks, papers: state.papers,
-      photos: orderChanged() ? state.photos : [],
-      pictures: Array.from(changedPictures, keepsake => keepsake.querySelector('img').alt),
-    };
-    const text = `[청첩장 고친 내용 · ${edition}]\n${JSON.stringify(report, null, 2)}`;
+    const { text, files } = sending;
     const copied = await copyText(text);
     if (!copied) window.prompt('아래 내용을 길게 눌러 복사해 주세요.', text);
-    const files = separateFiles();
     open('main');
     tell(`${copied ? '복사했어요. ' : ''}청첩장을 만들어준 분께 보내주세요.${files ? ` ${files}도 따로 보내주세요.` : ''}`, 10000);
   });
@@ -807,7 +744,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     location.reload();
   });
   panel.querySelector('[data-leave]').addEventListener('click', async () => {
-    if (changeList().length) {
+    if ((await gatherEdits({ [theme]: state })).names.includes(theme)) {
       const sure = await ask('편집 모드를 종료할까요?',
         "지금까지 설정한 문구, 글꼴, 글자 크기, 색상, 사진이 전부 초기화돼요. 아직 보내지 않았다면 먼저 '보내기'를 눌러 주세요.", '종료하기');
       if (!sure) return;

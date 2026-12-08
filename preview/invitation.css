@@ -361,11 +361,12 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .page-links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 24px; }
 .page-links button { min-height: 44px; padding: 0; border: 0; background: none; font: 13px var(--sans); color: #655d54; text-decoration: underline; text-underline-offset: 4px; }
 
-/* The edit mode link runs along the top of the page, above the cover, so it covers nothing. */
-.edit-entry {
-  min-height: 40px; padding-top: env(safe-area-inset-top); display: grid; place-items: center;
-  background: #26221f; color: #fff; font: 13px var(--sans); text-decoration: none;
+/* Links to the collection and to edit mode run along the top of the page, above the cover, so they cover nothing. */
+.top-links {
+  min-height: 40px; padding: env(safe-area-inset-top) 4px 0; display: flex; justify-content: space-between;
+  background: #26221f;
 }
+.top-links a { display: grid; place-items: center; padding: 0 14px; color: #fff; font: 13px var(--sans); text-decoration: none; }
 .editing .edit-entry { display: none; }
 
 /* Edit mode (?edit) */
@@ -388,7 +389,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 }
 .edit-preview [data-edit] { outline: none; cursor: auto; }
 .edit-preview .photo { cursor: pointer; }
-.edit-preview :is(.edit-panel, .edit-tools, .keepsake-change, .edit-order-hint) { display: none; }
+.edit-preview :is(.edit-panel, .edit-tools, .keepsake-change, .edit-order-hint, .top-links) { display: none; }
 .edit-preview .photographs .photo::after { content: none; }
 .edit-return {
   position: fixed; z-index: 7; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50%;
