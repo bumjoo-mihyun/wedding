@@ -9,7 +9,9 @@ body {
 }
 body.original {
   --paper: #f4eef2; --ink: #333; --accent: #ff44a3; --light: #fff0f7; --rule: #ff44a399;
-  background: #e9e0e7; font-family: NanumBarunpen, var(--sans);
+  /* Deeper accents, tinted boxes and quieter wording; a theme chosen in edit mode changes them all together. */
+  --deep: #b95385; --pill-ink: #bc317a; --tint: #ff44a312; --pill: #ff44a31c; --frame: #d9d9d9; --quiet: #797979; --outside: #e9e0e7;
+  background: var(--outside); font-family: NanumBarunpen, var(--sans);
 }
 body.camellia { --paper: #fbf7ec; --accent: #674b43; --light: #eeeedd; --rule: #babc9f; background: #e4e3d8; }
 body.postcard { --paper: #f7f7ef; --ink: #253f4a; --accent: #345c6a; --light: #e6eeec; --rule: #aababd; background: #e0e8e8; }
@@ -145,13 +147,13 @@ h1, h2, p, figure, ol { margin: 0; }
 .greeting { padding: 64px 24px; }
 .greeting h2 { margin-bottom: 40px; }
 .letter-paper { margin: auto; max-width: 384px; border: 1px solid var(--rule); padding: 32px 20px; }
-.original .letter-paper { border-radius: 10px; border-color: #d9d9d9; padding-inline: 24px; }
+.original .letter-paper { border-radius: 10px; border-color: var(--frame); padding-inline: 24px; }
 .letter-copy { max-width: 320px; margin: auto; font-size: 15px; line-height: 2.35; letter-spacing: -.055em; word-break: keep-all; }
 body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .original .letter-copy { max-width: 280px; font-size: 16px; line-height: 2.375; letter-spacing: -.05em; }
 .family { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px 32px; margin-top: 40px; font-size: 13px; color: #696256; }
 .family strong { display: block; margin-top: 8px; color: var(--ink); font-size: 19px; font-weight: 400; }
-.original .family { font-size: 14px; line-height: 1.19; color: #797979; }
+.original .family { font-size: 14px; line-height: 1.19; color: var(--quiet); }
 .original .family strong { font-size: 20px; line-height: 1.2; color: #1063b6; }
 .original .family p + p strong { color: #c20f7a; }
 .camellia .letter-paper { border-inline: 0; border-block-style: double; border-block-width: 3px; }
@@ -164,9 +166,9 @@ body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .schedule { padding: 48px 24px; }
 .wedding-date { margin: 12px 0 32px; font-size: 16px; }
 .almanac { margin: auto; max-width: 340px; padding: 24px 20px 32px; background: var(--light); }
-.original .almanac { background: #ff44a312; border-radius: 10px; }
+.original .almanac { background: var(--tint); border-radius: 10px; }
 .month { margin: 0 8px 14px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); font-size: 25px; line-height: 1.5; color: var(--accent); }
-.original .month { color: #b95385; }
+.original .month { color: var(--deep); }
 .almanac table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
 .almanac th { font-weight: 400; height: 32px; }
 .almanac td { height: 42px; padding: 0; }
@@ -186,7 +188,7 @@ body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .countdown div { position: relative; min-width: 32px; }
 .countdown div + div::before { content: ":"; position: absolute; bottom: 4px; left: calc(clamp(10px, 4vw, 24px) / -2 - 2px); }
 .countdown span { display: block; font-size: 15px; line-height: 1.5; color: var(--accent); }
-.original .countdown span { color: #b95385; }
+.original .countdown span { color: var(--deep); }
 .countdown b { display: block; font-weight: 400; font-size: 24px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .days-to-go { margin-top: 24px; font-size: 15px; line-height: 1.7; }
 .camellia .almanac { border: 1px solid var(--rule); outline: 1px solid var(--rule); outline-offset: -6px; }
@@ -211,7 +213,7 @@ body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .keepsake { aspect-ratio: 1; padding: 7.14%; background: #fff; box-shadow: 0 1px 6px #0002; transform: rotate(-2deg); }
 .keepsake img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .original .timeline li:nth-child(even) .keepsake { order: 1; transform: rotate(2deg); }
-.original .milestone time { display: inline-block; border-radius: 20px; padding: 3px 10px; font-size: 12px; line-height: 1; color: #bc317a; background: #ff44a31c; }
+.original .milestone time { display: inline-block; border-radius: 20px; padding: 3px 10px; font-size: 12px; line-height: 1; color: var(--pill-ink); background: var(--pill); }
 
 body:not(.original) .timeline li {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
@@ -440,6 +442,12 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-panel .edit-font[aria-pressed="true"] { border-color: #f6f1e8; background: #f6f1e8; color: #2f2a26; }
 .edit-font[aria-pressed="true"] small { color: #6b6158; }
 .edit-font:focus-within { outline: 2px solid #f6f1e8; outline-offset: 2px; }
+/* Each theme is shown in its own colours: its page, its title colour and its wording. */
+.edit-scheme-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: min(36vh, 290px); overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.edit-panel .edit-scheme { min-height: 66px; padding: 8px 10px; place-items: center start; align-content: center; gap: 2px; border: 0; text-align: left; }
+.edit-scheme small { font: 11px/1.3 var(--sans); }
+.edit-scheme span { font-size: 20px; line-height: 1.25; }
+.edit-panel .edit-scheme[aria-pressed="true"] { outline: 3px solid #f6f1e8; outline-offset: 1px; font-weight: 600; }
 .edit-panel .edit-item { min-height: 52px; padding: 8px 12px; place-items: center start; align-content: center; gap: 2px; text-align: left; }
 .edit-item small { font-size: 12px; color: #d9cfc2; }
 .edit-panel .edit-danger { border-color: #ffb8a866; color: #ffb8a8; }

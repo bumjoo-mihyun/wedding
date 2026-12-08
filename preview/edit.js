@@ -29,6 +29,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     <div data-mode="style" hidden>
       <div class="edit-sheet-head">
         <div class="edit-tabs">
+          <button type="button" data-style="schemes" hidden>테마</button>
           <button type="button" data-style="fonts">글꼴</button>
           <button type="button" data-style="inks">글자색</button>
           <button type="button" data-style="papers">배경색</button>
@@ -38,6 +39,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       <div class="edit-chips"></div>
       <p class="edit-note" data-style-hint></p>
       <div class="edit-font-list"></div>
+      <div class="edit-scheme-list" hidden></div>
       <div class="edit-swatches" data-style-swatches hidden></div>
     </div>
     <div data-mode="more" hidden>
@@ -635,15 +637,64 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
   applyPalette();
 
+  // A theme changes the page, the wording, the titles and the deeper accents together;
+  // a colour picked under 글자색 or 배경색 still goes on top of it.
+  const schemes = colorThemes[theme] || [];
+  if (!schemes.some(([id]) => id === state.scheme)) state.scheme = '';
+  const schemeStyle = document.head.appendChild(document.createElement('style'));
+  function applyScheme() {
+    const colors = schemes.find(([id]) => id === state.scheme)?.[2];
+    schemeStyle.textContent = colors ? `body.${theme} {
+      --paper: ${colors.paper}; --ink: ${colors.ink}; --accent: ${colors.accent}; --deep: ${colors.deep}; --pill-ink: var(--deep);
+      --light: color-mix(in srgb, var(--paper), #fff 45%); --rule: color-mix(in srgb, var(--accent) 60%, transparent);
+      --tint: color-mix(in srgb, var(--accent) 7%, transparent); --pill: color-mix(in srgb, var(--accent) 11%, transparent);
+      --frame: color-mix(in srgb, var(--ink) 16%, transparent); --quiet: color-mix(in srgb, var(--ink) 78%, var(--paper));
+      --outside: color-mix(in srgb, var(--paper), #000 6%);
+    }` : '';
+  }
+  applyScheme();
+  const schemeList = panel.querySelector('.edit-scheme-list');
+  panel.querySelector('[data-style="schemes"]').hidden = !schemes.length;
+  function fillSchemeList() {
+    const titleFamily = getComputedStyle(document.querySelector('#letter h2')).fontFamily;
+    const plain = { paper: originalPaper, ink: originalInks.ink, accent: originalInks.accent };
+    schemeList.replaceChildren(...[['', '시안 기본', plain], ...schemes].map(([id, name, colors]) => {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.className = 'edit-scheme';
+      choice.dataset.scheme = id;
+      choice.setAttribute('aria-pressed', id === state.scheme);
+      choice.style.background = colors.paper;
+      choice.style.color = colors.ink;
+      choice.innerHTML = '<small></small><span></span>';
+      choice.querySelector('small').textContent = name;
+      const sample = choice.querySelector('span');
+      sample.textContent = document.querySelector('#letter h2').textContent.trim();
+      sample.style.color = colors.accent;
+      sample.style.fontFamily = titleFamily;
+      return choice;
+    }));
+  }
+  schemeList.addEventListener('click', event => {
+    const choice = event.target.closest('[data-scheme]');
+    if (!choice) return;
+    state.scheme = choice.dataset.scheme;
+    save();
+    applyScheme();
+    showStyle();
+  });
+
   const styleChips = panel.querySelector('.edit-chips');
   const styleSwatches = panel.querySelector('[data-style-swatches]');
   styleSwatches.innerHTML = swatchGrid();
-  let styleTab = 'fonts';
+  let styleTab = schemes.length ? 'schemes' : 'fonts';
   const styleTarget = { inks: 'ink', papers: 'page' };
   function styleChoices() {
     if (styleTab === 'fonts') return [['titleFont', '제목'], ['bodyFont', '본문']];
-    if (styleTab === 'inks') return Object.entries(inkNames).map(([name, label]) => [name, label, state.inks[name] || originalInks[name]]);
-    const page = state.papers.page || originalPaper;
+    if (styleTab === 'schemes') return [];
+    // Colours not picked here show what the page draws now, which follows the theme.
+    if (styleTab === 'inks') return Object.entries(inkNames).map(([name, label]) => [name, label, state.inks[name] || themeColor(`--${name}`)]);
+    const page = state.papers.page || themeColor('--paper');
     return [['page', '전체 바탕', page], ...sections.map(section => {
       const own = originalBackgrounds[section.id];
       return [section.id, sectionName(section), state.papers[section.id] || (isClear(own) ? page : own)];
@@ -673,11 +724,17 @@ if (new URLSearchParams(location.search).has('edit')) {
       }
       return chip;
     }));
+    styleChips.hidden = styleTab === 'schemes';
     fontList.hidden = styleTab !== 'fonts';
-    styleSwatches.hidden = styleTab === 'fonts';
+    schemeList.hidden = styleTab !== 'schemes';
+    styleSwatches.hidden = styleTab === 'fonts' || styleTab === 'schemes';
     const elsewhere = ' 표지와 어두운 바탕 위 글씨는 글자를 눌러 따로 바꿔요.';
     let sample;
-    if (styleTab === 'fonts') {
+    if (styleTab === 'schemes') {
+      styleHint.textContent = '바탕, 글씨, 제목·강조 색을 한 번에 바꿔요. 글자색·배경색에서 따로 고른 색은 그대로예요.';
+      fillSchemeList();
+      sample = sections[0];
+    } else if (styleTab === 'fonts') {
       styleHint.textContent = fontTarget === 'titleFont'
         ? `'${document.querySelector('#letter h2').textContent.trim()}'처럼 부분마다 맨 위에 있는 큰 글씨예요.`
         : '인사말, 날짜, 이야기처럼 제목이 아닌 글이에요.';

@@ -19,7 +19,22 @@ const fontChoices = [
   ['alex', ['Alex Brush (영문)', '"Alex Brush"']],
 ];
 const inkNames = { ink: '본문 글씨', accent: '제목·강조' };
-const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
+// Colour themes an edition can switch to as a whole: its page, wording, titles and deeper accents.
+// The paler shades (lines, tinted boxes, quieter wording) follow from these four.
+const colorThemes = {
+  original: [
+    ['j1', 'J1 · 연살구', { paper: '#fcd4cc', ink: '#4a3034', accent: '#bf4469', deep: '#963352' }],
+    ['j2', 'J2 · 살구 크림', { paper: '#fae6da', ink: '#4a3a33', accent: '#c4566b', deep: '#94404f' }],
+    ['j3', 'J3 · 복숭아꽃', { paper: '#f5d1d5', ink: '#47303d', accent: '#b1477d', deep: '#8b3461' }],
+    ['j4', 'J4 · 안개 산호', { paper: '#ebcdc7', ink: '#45363a', accent: '#a35360', deep: '#7f3f4a' }],
+    ['j5', 'J5 · 백도 살구', { paper: '#f8cdb5', ink: '#4b3128', accent: '#b9534a', deep: '#883c35' }],
+    ['j6', 'J6 · 조개분홍', { paper: '#f6e8e9', ink: '#3e3337', accent: '#c24c7f', deep: '#9a3966' }],
+    ['j7', 'J7 · 저녁 라일락', { paper: '#e5d7e9', ink: '#3b3145', accent: '#7e56a0', deep: '#614089' }],
+    ['j8', 'J8 · 말린 장미', { paper: '#eec4c5', ink: '#47302f', accent: '#a0455d', deep: '#7b3447' }],
+  ],
+};
+const themeNames = new Map(Object.values(colorThemes).flat().map(([id, name]) => [id, name]));
+const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', scheme: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
 
 // A saved photo order is kept only while it differs from the gallery's own.
 function changeList(saved, pictures, fontName) {
@@ -36,6 +51,7 @@ function changeList(saved, pictures, fontName) {
   const papers = Object.keys(saved.papers).length;
   if (inks.length) list.push(`전체 글자색: ${inks.join(', ')}`);
   if (papers) list.push(`구간 배경색 ${papers}곳`);
+  if (saved.scheme) list.push(`테마: ${themeNames.get(saved.scheme)}`);
   if (saved.titleFont) list.push(`제목 글꼴: ${fontName(saved.titleFont)}`);
   if (saved.bodyFont) list.push(`본문 글꼴: ${fontName(saved.bodyFont)}`);
   const moves = Object.keys(saved.moves).length;
@@ -68,6 +84,7 @@ async function gatherEdits(open = {}) {
   const report = drafts.map(({ name, saved, pictures }) => ({
     edition: editions[name], theme: name,
     text: saved.text,
+    scheme: themeNames.get(saved.scheme) || '시안 기본',
     titleFont: fontName(saved.titleFont), bodyFont: fontName(saved.bodyFont),
     sizes: Object.fromEntries(Object.entries(saved.sizes).map(([key, size]) => [key, size + '%'])),
     colors: saved.colors, backgrounds: saved.backgrounds, inks: saved.inks, papers: saved.papers,
