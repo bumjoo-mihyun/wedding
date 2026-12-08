@@ -19,7 +19,7 @@ const fontChoices = [
   ['alex', ['Alex Brush (영문)', '"Alex Brush"']],
 ];
 const inkNames = { ink: '본문 글씨', accent: '제목·강조' };
-const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
+const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
 
 // A saved photo order is kept only while it differs from the gallery's own.
 function changeList(saved, pictures, fontName) {
@@ -38,6 +38,8 @@ function changeList(saved, pictures, fontName) {
   if (papers) list.push(`구간 배경색 ${papers}곳`);
   if (saved.titleFont) list.push(`제목 글꼴: ${fontName(saved.titleFont)}`);
   if (saved.bodyFont) list.push(`본문 글꼴: ${fontName(saved.bodyFont)}`);
+  const moves = Object.keys(saved.moves).length;
+  if (moves) list.push(`표지 글씨 위치 ${moves}곳`);
   if (saved.photos.length) list.push('사진 순서');
   if (pictures.length) list.push(`타임라인 사진 ${pictures.length}장`);
   return list;
@@ -69,6 +71,7 @@ async function gatherEdits(open = {}) {
     titleFont: fontName(saved.titleFont), bodyFont: fontName(saved.bodyFont),
     sizes: Object.fromEntries(Object.entries(saved.sizes).map(([key, size]) => [key, size + '%'])),
     colors: saved.colors, backgrounds: saved.backgrounds, inks: saved.inks, papers: saved.papers,
+    moves: Object.fromEntries(Object.entries(saved.moves).map(([key, [x, y]]) => [key, `translate: ${x}cqw ${y}cqw`])),
     photos: saved.photos, pictures,
   }));
   return {

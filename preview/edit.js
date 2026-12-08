@@ -114,7 +114,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     showDialog(`
       <h2>이렇게 고쳐요</h2>
       <ol>
-        <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 글자 크기와 색상도 바꿔요. 전체 글꼴과 색은 아래 '글꼴·색'에서 한 번에 바꿔요.</span></li>
+        <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 글자 크기와 색상도 바꿔요. 표지 글씨는 눌러서 고른 뒤 끌면 자리를 옮기고, 그림 글씨는 두 손가락으로 크기도 바꿔요. 전체 글꼴과 색은 아래 '글꼴·색'에서 한 번에 바꿔요.</span></li>
         <li><span><b>사진은 꾹 누른 채 끌어서</b> 순서를 옮겨요. 사진을 누르면 나오는 앞으로 · 뒤로 버튼도 써요. <span data-story></span> 사진은 '사진 바꾸기'로 다른 사진을 넣어요.</span></li>
         <li><span><b>다 고쳤으면 '보내기'</b>에서 '복사하기'를 누르고, 청첩장을 만들어준 분께 보내주세요. 다른 시안에서 고친 내용도 한 번에 복사돼요.</span></li>
       </ol>
@@ -156,6 +156,22 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
   collect(document.querySelector('.invitation'));
 
+  // Lettering on the cover can be carried to another place, and lettering drawn as a picture resized too.
+  // Each piece is saved under its original wording, moved by a share of the cover's width.
+  const cover = document.querySelector('.cover');
+  const movables = [...cover.querySelectorAll('.moon-words, .moon-names, .moon-date, .moon-place, .love-line, .camellia-cover h1, .garden-date, .forest-heading, .forest-imprint, .post-head > p, .address-lines, .film-meta, .negative p, .film-cover h1')];
+  const moveKeys = new Map(movables.map(piece => [piece, piece.alt ? piece.alt + ' 그림' : piece.textContent.replace(/\s+/g, ' ').trim()]));
+  const drawnWords = movables.filter(piece => piece.nodeName === 'IMG');
+  for (const picture of drawnWords) {
+    picture.dataset.edit = moveKeys.get(picture);
+    picture.draggable = false;
+  }
+  const pieceOf = element => movables.find(piece => piece.contains(element));
+  function applyMove(piece) {
+    const [x, y] = state.moves[moveKeys.get(piece)] || [0, 0];
+    piece.style.translate = x || y ? `${x}cqw ${y}cqw` : '';
+  }
+
   const readText = element => Array.from(element.childNodes, node => node.nodeName === 'BR' ? '\n' : node.textContent).join('').trim();
   const writeText = (element, text) => element.replaceChildren(...text.split('\n').flatMap((line, i) => i ? [document.createElement('br'), line] : [line]));
   const seen = new Map();
@@ -175,11 +191,15 @@ if (new URLSearchParams(location.search).has('edit')) {
       save();
     });
   }
-  // Forget wording, sizes and colours that no longer appear on the page.
+  // Forget wording, sizes, colours and moves that no longer appear on the page.
+  const onPage = new Set([...editables, ...drawnWords].map(element => element.dataset.edit));
   for (const saved of [state.text, state.sizes, state.colors, state.backgrounds]) {
     for (const key in saved) {
-      if (!editables.some(element => element.dataset.edit === key)) delete saved[key];
+      if (!onPage.has(key)) delete saved[key];
     }
+  }
+  for (const key in state.moves) {
+    if (![...moveKeys.values()].includes(key)) delete state.moves[key];
   }
 
   // Tapping a piece of wording or a gallery photo chooses it, and a small bar of tools appears just above:
@@ -199,9 +219,14 @@ if (new URLSearchParams(location.search).has('edit')) {
   document.body.append(tools);
   let chosen;
   const isPhoto = element => element.parentNode === gallery;
+  const paintable = element => element && !isPhoto(element) && element.nodeName !== 'IMG';
   function applySize(element) {
-    element.style.fontSize = '';
     const size = state.sizes[element.dataset.edit];
+    if (element.nodeName === 'IMG') {
+      element.style.scale = size ? size / 100 : '';
+      return;
+    }
+    element.style.fontSize = '';
     if (size) element.style.fontSize = parseFloat(getComputedStyle(element).fontSize) * size / 100 + 'px';
   }
   function applyColors(element) {
@@ -220,27 +245,46 @@ if (new URLSearchParams(location.search).has('edit')) {
       tools.querySelector('[data-move="1"]').disabled = !chosen.nextElementSibling;
     } else {
       const key = chosen.dataset.edit;
+      const piece = pieceOf(chosen);
       tools.querySelector('output').textContent = (state.sizes[key] || 100) + '%';
-      tools.querySelector('[data-restore]').disabled = !changed(key);
+      tools.querySelector('[data-colors]').hidden = chosen.nodeName === 'IMG';
+      tools.querySelector('[data-restore]').disabled = !changed(key) && !(piece && moveKeys.get(piece) in state.moves);
     }
     const box = chosen.getBoundingClientRect();
     const above = box.top - tools.offsetHeight - 8;
     tools.style.top = scrollY + (above < 4 ? box.bottom + 8 : above) + 'px';
     tools.style.left = scrollX + Math.max(4, Math.min(box.left + (box.width - tools.offsetWidth) / 2, root.clientWidth - tools.offsetWidth - 4)) + 'px';
   }
+  let toldCarry = false;
   function choose(element) {
     chosen?.classList.remove('edit-chosen');
+    for (const piece of movables) piece.classList.remove('edit-carry-ready');
     chosen = element;
     chosen?.classList.add('edit-chosen');
+    const piece = chosen && pieceOf(chosen);
+    piece?.classList.add('edit-carry-ready');
+    if (piece && !toldCarry) {
+      toldCarry = true;
+      tell(piece.nodeName === 'IMG' ? '끌어서 옮기고, 두 손가락으로 벌리거나 오므려 크기를 바꿔요.' : '고른 표지 글씨는 끌어서 옮길 수 있어요.', 6000);
+    }
     placeTools();
     // The colour part of the panel follows the chosen wording, and closes when nothing is chosen.
     if (!panel.querySelector('[data-mode="colors"]').hidden) {
-      if (chosen && !isPhoto(chosen)) showColors();
+      if (paintable(chosen)) showColors();
       else open('main');
     }
   }
   editables.forEach(applySize);
   editables.forEach(applyColors);
+  drawnWords.forEach(applySize);
+  movables.forEach(applyMove);
+  for (const picture of drawnWords) {
+    picture.addEventListener('click', () => {
+      if (previewing()) return;
+      if (editables.includes(document.activeElement)) document.activeElement.blur();
+      choose(picture);
+    });
+  }
   document.addEventListener('focusin', event => {
     if (!editables.includes(event.target)) return;
     choose(event.target);
@@ -270,7 +314,12 @@ if (new URLSearchParams(location.search).has('edit')) {
       open('colors');
     } else if (button.matches('[data-restore]')) {
       for (const saved of [state.text, state.sizes, state.colors, state.backgrounds]) delete saved[key];
-      writeText(chosen, originals.get(chosen));
+      if (originals.has(chosen)) writeText(chosen, originals.get(chosen));
+      const piece = pieceOf(chosen);
+      if (piece) {
+        delete state.moves[moveKeys.get(piece)];
+        applyMove(piece);
+      }
       save();
       applySize(chosen);
       applyColors(chosen);
@@ -283,6 +332,101 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
     placeTools();
   });
+  // Chosen cover lettering follows a finger or the mouse when dragged, with the rest of its line,
+  // and lettering drawn as a picture grows or shrinks between two fingers. A tap without moving edits as before.
+  // Only chosen lettering is dragged, so swiping across the cover still scrolls the page.
+  let gesture;
+  const fingerGap = fingers => {
+    const [a, b] = [...fingers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  function lettersBox(piece) {
+    if (piece.nodeName === 'IMG') return piece.getBoundingClientRect();
+    const range = document.createRange();
+    const boxes = [];
+    for (const walk = document.createTreeWalker(piece, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+      if (!walk.currentNode.textContent.trim()) continue;
+      range.selectNodeContents(walk.currentNode);
+      boxes.push(range.getBoundingClientRect());
+    }
+    return {
+      left: Math.min(...boxes.map(box => box.left)), right: Math.max(...boxes.map(box => box.right)),
+      top: Math.min(...boxes.map(box => box.top)), bottom: Math.max(...boxes.map(box => box.bottom)),
+    };
+  }
+  document.addEventListener('pointerdown', event => {
+    const piece = chosen && pieceOf(chosen);
+    if (!piece || pieceOf(event.target) !== piece) return;
+    const finger = { x: event.clientX, y: event.clientY };
+    if (!gesture) {
+      gesture = { piece, fingers: new Map([[event.pointerId, finger]]), start: finger, from: state.moves[moveKeys.get(piece)] || [0, 0] };
+    } else if (gesture.piece === piece && piece.nodeName === 'IMG' && gesture.fingers.size === 1) {
+      gesture.fingers.set(event.pointerId, finger);
+      gesture.carry = undefined;
+      gesture.pinch = { gap: fingerGap(gesture.fingers), size: state.sizes[piece.dataset.edit] || 100 };
+    }
+  });
+  document.addEventListener('pointermove', event => {
+    if (!gesture?.fingers.has(event.pointerId)) return;
+    const { piece, fingers, start, from } = gesture;
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (gesture.pinch) {
+      const key = piece.dataset.edit;
+      const size = Math.min(300, Math.max(50, Math.round(gesture.pinch.size * fingerGap(fingers) / gesture.pinch.gap)));
+      if (size === 100) delete state.sizes[key];
+      else state.sizes[key] = size;
+      applySize(piece);
+      gesture.changed = true;
+      placeTools();
+      return;
+    }
+    if (fingers.size > 1 || gesture.pinched) return;
+    if (!gesture.carry) {
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 6) return;
+      // Moved far enough to be a drag: the letters themselves stay inside the cover, which hides anything past its edges.
+      const edge = cover.getBoundingClientRect();
+      const unit = edge.width / 100; // one cqw
+      const letters = lettersBox(piece);
+      const [x, y] = from;
+      gesture.carry = {
+        unit,
+        left: x + (edge.left - letters.left) / unit, right: x + (edge.right - letters.right) / unit,
+        top: y + (edge.top - letters.top) / unit, bottom: y + (edge.bottom - letters.bottom) / unit,
+      };
+      root.classList.add('edit-carrying');
+      try { piece.setPointerCapture(event.pointerId); } catch {}
+    }
+    getSelection().removeAllRanges(); // a mouse drag over words would otherwise select them
+    const { unit, left, right, top, bottom } = gesture.carry;
+    const keepIn = (value, low, high) => Math.round((low > high ? value : Math.min(Math.max(value, low), high)) * 10) / 10;
+    let x = from[0] + (event.clientX - start.x) / unit;
+    if (Math.abs(x) < 1.5) x = 0; // Close to its own column, it settles there, so centred lines stay centred.
+    const move = [keepIn(x, left, right), keepIn(from[1] + (event.clientY - start.y) / unit, top, bottom)];
+    if (move[0] || move[1]) state.moves[moveKeys.get(piece)] = move;
+    else delete state.moves[moveKeys.get(piece)];
+    applyMove(piece);
+    gesture.changed = true;
+    placeTools();
+  });
+  function liftFinger(event) {
+    if (!gesture?.fingers.delete(event.pointerId)) return;
+    if (gesture.pinch) {
+      gesture.pinch = undefined;
+      gesture.pinched = true; // the finger left behind does not start a drag
+    }
+    if (gesture.fingers.size) return;
+    if (gesture.changed) save();
+    root.classList.remove('edit-carrying');
+    gesture = undefined;
+    placeTools();
+  }
+  document.addEventListener('pointerup', liftFinger);
+  document.addEventListener('pointercancel', liftFinger);
+  // Phones would otherwise turn the drag into scrolling or text selection.
+  document.addEventListener('touchmove', event => {
+    if (gesture?.carry || gesture?.pinch) event.preventDefault();
+  }, { passive: false });
+
   addEventListener('resize', () => {
     editables.forEach(applySize); // Cover lettering follows the screen width, so measure again.
     placeTools();
@@ -317,7 +461,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   const ownColor = swatches.querySelector('input');
   let paintTarget = 'colors';
   function showColors() {
-    if (!chosen || isPhoto(chosen)) return open('main');
+    if (!paintable(chosen)) return open('main');
     for (const tab of panel.querySelectorAll('[data-paint]')) tab.setAttribute('aria-pressed', tab.dataset.paint === paintTarget);
     const current = state[paintTarget][chosen.dataset.edit] || '';
     const words = readText(chosen).replace(/\s+/g, ' ');
@@ -330,7 +474,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
   }
   function paint(value) {
-    if (!chosen || isPhoto(chosen)) return;
+    if (!paintable(chosen)) return;
     const key = chosen.dataset.edit;
     if (value) state[paintTarget][key] = value;
     else delete state[paintTarget][key];

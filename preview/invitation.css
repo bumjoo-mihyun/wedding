@@ -29,6 +29,8 @@ h1, h2, p, figure, ol { margin: 0; }
 /* Cover proportions use the width of the printed invitation. */
 .moon-cover { aspect-ratio: 375 / 718; color: #fff; background: #44384e; font-family: "Gamja Flower", var(--sans); }
 .moon-photo { position: absolute; inset: 0; z-index: -1; }
+/* The lettering lifted off the photo, laid back where it was so it can be moved and resized. */
+.moon-cover .moon-words { position: absolute; left: 6.78%; top: 6.51%; width: 86.44%; height: auto; }
 .moon-names {
   position: absolute; top: 76.6%; left: 0; width: 100%; height: 3.065%;
   display: grid; grid-template-columns: 42.4% 14.93% 42.67%; align-items: center;
@@ -316,6 +318,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
   .unveiled.photo-ready .moon-photo { transform-origin: 50% 72%; animation: moon-settle 1.2s ease-out; }
+  .unveiled.photo-ready .moon-words { transform-origin: 50% 298%; animation: moon-settle 1.2s ease-out; } /* the photo's own centre */
   .unveiled .moon-names, .unveiled .moon-date, .unveiled .moon-place,
   .camellia-cover h1, .garden-date, .address-lines, .film-cover h1 {
     animation: letter-rise .65s ease-out .12s backwards;
@@ -459,6 +462,11 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-tools[data-kind="text"] [data-for="photo"], .edit-tools[data-kind="photo"] [data-for="text"] { display: none; }
 .edit-tools button { min-width: 48px; height: 38px; padding: 0 12px; border: 0; border-radius: 19px; background: transparent; color: inherit; font: inherit; white-space: nowrap; }
 .edit-tools button:disabled { opacity: .35; cursor: default; }
+/* Chosen cover lettering is dragged by the finger instead of scrolling the page. */
+.editing .edit-carry-ready { touch-action: none; }
+.editing .edit-carry-ready, .editing .edit-carry-ready [data-edit] { cursor: move; }
+.edit-carrying, .edit-carrying * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
+.editing img[data-edit] { pointer-events: auto; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .edit-tools [data-restore] { margin-left: 2px; border-left: 1px solid #ffffff33; border-radius: 0 19px 19px 0; }
 .edit-tools output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 
