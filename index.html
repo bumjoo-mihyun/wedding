@@ -18,16 +18,16 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="아이보리 바탕에 겹쳐 그린 금빛 반지 두 개">
   <link rel="icon" href="data:,">
-  <style>body { margin: 0; background: #f3eee5; }</style>
-</head>
-<body>
+  <style>html { background: #f3eee5; } body { margin: 0; }</style>
   <script>
     // Each visit opens, at random, one of the five drafts this device has not seen yet; once all five have been
     // seen, a new round starts that does not open with the last one again. The draft is read from the same files
     // as the preview, so every change made there shows here too, while the address stays this one and links shared
     // from the page lead back here. The preview's own links (the collection, edit mode) are hidden for guests.
+    // While it loads, the screen takes the chosen draft's own colour (its theme-color).
     (async () => {
-      const drafts = ['forest', 'original', 'camellia', 'postcard', 'film'];
+      const colors = { forest: '#26392e', original: '#f4eef2', camellia: '#f9f3e6', postcard: '#eef3ef', film: '#2a201d' };
+      const drafts = Object.keys(colors);
       let seen = [];
       try { seen = JSON.parse(localStorage.getItem('wedding-seen')) || []; } catch {}
       let left = drafts.filter(draft => !seen.includes(draft));
@@ -37,6 +37,8 @@
       }
       const draft = left[Math.floor(Math.random() * left.length)];
       try { localStorage.setItem('wedding-seen', JSON.stringify([...seen, draft])); } catch {}
+      document.documentElement.style.background = colors[draft];
+      document.querySelector('meta[name="theme-color"]').content = colors[draft];
       const folder = `preview/${draft}/`;
       try {
         const response = await fetch(folder, { cache: 'no-cache' });
@@ -55,6 +57,8 @@
       }
     })();
   </script>
+</head>
+<body>
   <noscript>청첩장을 보려면 JavaScript를 켜 주세요.</noscript>
 </body>
 </html>
