@@ -43,6 +43,8 @@ const photoDescriptions = {
   shore: '노을이 내려앉은 해변을 걷는 두 사람',
   'sunset-sequence': '주황빛 바닷가에서 함께한 세 장면',
 };
+// Every thumbnail is 520px wide; its height lets the gallery hold the photo's own shape before it loads.
+const thumbHeights = { ring: 780, rackets: 780, 'forest-road': 781, camellias: 347, 'garden-sequence': 650, shore: 780, 'sunset-sequence': 650 };
 const leadPhotos = {
   camellia: ['camellias', 'garden-sequence'],
   film: ['sunset-sequence', 'shore'],
@@ -153,12 +155,13 @@ const sections = {
   </section>`,
   gallery: `<section id="gallery" class="gallery" aria-labelledby="gallery-title">
     <h2 id="gallery-title">${galleryTitle}</h2>
-    <div class="photographs" id="gallery-edge-check">
+    <div class="photo-fold"><div class="photographs" id="gallery-edge-check">
       ${photos.map(([photo, description], index) => `
         <button type="button" data-photo="${index}" data-name="${photo}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
-          <img src="../assets/thumb-${photo}.webp" alt="${description}" loading="lazy" decoding="async">
+          <img src="../assets/thumb-${photo}.webp" width="520" height="${thumbHeights[photo]}" alt="${description}" loading="lazy" decoding="async">
         </button>`).join('')}
-    </div>
+    </div></div>
+    <button type="button" class="more-photos" aria-expanded="false" hidden>더보기</button>
   </section>`,
 };
 document.querySelector('#letter').innerHTML = sectionOrder.map(name => sections[name]).join('') + `
@@ -205,6 +208,79 @@ updateCountdown();
 if (Date.now() < weddingDay + dayLength) {
   window.setInterval(updateCountdown, 1000);
 }
+
+// The photos keep their own shapes and run down the columns at their own pace: the grid's rows are 1px tall and each
+// photo spans as many as it needs, so the next one starts in whichever column is shorter. Until 더보기 is pressed
+// the gallery stops a little over two rows down, the lower row fading out; pressing it lets the rest slide down,
+// and the same button, now 접기, folds them away again.
+const photoFold = document.querySelector('.photo-fold');
+const photographs = photoFold.firstElementChild;
+const morePhotos = document.querySelector('.more-photos');
+let photosOpen = false;
+function fitPhotos() {
+  const rowGap = parseFloat(getComputedStyle(photographs).getPropertyValue('--row-gap'));
+  for (const photo of photographs.children) photo.style.gridRowEnd = `span ${Math.ceil(photo.offsetHeight + rowGap)}`;
+  const column = photographs.firstElementChild.offsetWidth;
+  const fold = column * 3.2;
+  photoFold.style.setProperty('--column', column + 'px');
+  photoFold.style.setProperty('--fold', fold + 'px');
+  if (photoFold.matches('.unfolding, .refolding')) return;
+  const folds = photographs.offsetHeight > fold + column * .6;
+  photoFold.classList.toggle('folded', folds && !photosOpen);
+  morePhotos.hidden = !folds;
+}
+new ResizeObserver(fitPhotos).observe(photographs.firstElementChild);
+function markPhotos(open) {
+  photosOpen = open;
+  morePhotos.textContent = open ? '접기' : '더보기';
+  morePhotos.setAttribute('aria-expanded', open);
+}
+function settlePhotos(event) {
+  if (event && (event.target !== photoFold || event.propertyName !== 'max-height')) return;
+  photoFold.classList.remove('unfolding', 'refolding');
+  photoFold.classList.toggle('folded', !photosOpen);
+  photoFold.style.maxHeight = '';
+}
+photoFold.addEventListener('transitionend', settlePhotos);
+// Pressed again while still moving, the gallery turns back from wherever it has got to.
+function showAllPhotos(open) {
+  const moving = photoFold.classList.contains('unfolding');
+  const buttonTop = morePhotos.getBoundingClientRect().top;
+  markPhotos(open);
+  if (open) {
+    // The photos under the fold are simply uncovered as it opens, rather than fading in on their own.
+    for (const photo of photographs.querySelectorAll('.awaiting')) photo.classList.remove('awaiting');
+    photoFold.style.maxHeight = photographs.offsetHeight + 'px';
+  } else {
+    if (!moving) {
+      photoFold.style.maxHeight = photographs.offsetHeight + 'px';
+      photoFold.offsetHeight; // fold from the full height
+    }
+    photoFold.style.maxHeight = 'var(--fold)';
+  }
+  photoFold.classList.remove('folded', 'unfolding', 'refolding');
+  photoFold.classList.add(open ? 'unfolding' : 'refolding');
+  if (reducedMotion.matches) settlePhotos();
+  if (open) return;
+  // Folding shortens the page above the button, so the page follows it and the button stays under the finger.
+  const follow = () => {
+    scrollBy({ top: morePhotos.getBoundingClientRect().top - buttonTop, behavior: 'instant' });
+    if (photoFold.classList.contains('refolding')) requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
+}
+morePhotos.addEventListener('click', () => showAllPhotos(!photosOpen));
+// Edit mode folds the gallery straight back, to show it as a guest first sees it.
+function foldPhotosAtOnce() {
+  markPhotos(false);
+  photoFold.classList.remove('unfolding', 'refolding');
+  photoFold.style.maxHeight = '';
+  fitPhotos();
+}
+// A photo reached with the keyboard opens the rest, rather than staying hidden under the fold.
+photographs.addEventListener('focusin', event => {
+  if (!photosOpen && !morePhotos.hidden && event.target.matches(':focus-visible')) morePhotos.click();
+});
 
 const viewer = document.querySelector('.viewer');
 const frame = viewer.querySelector('figure');

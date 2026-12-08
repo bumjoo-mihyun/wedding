@@ -59,7 +59,11 @@ const colorThemes = {
   ],
 };
 const themeNames = new Map(Object.values(colorThemes).flat().map(([id, name]) => [id, name]));
-const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', scheme: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
+// The looks the gallery's 더보기 button can take. The first is what a draft shows until one is picked;
+// a pick is kept even when it is that first one, so the text sent says it was chosen.
+const galleryButtons = [['01', '글자만'], ['02', '짧은 밑줄'], ['03', '작은 꺾쇠'], ['07', '작은 테두리']];
+const galleryButtonNames = new Map(galleryButtons.map(([id, name]) => [id, `${id} ${name}`]));
+const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
 
 // A saved photo order is kept only while it differs from the gallery's own.
 function changeList(saved, pictures, fontName) {
@@ -82,6 +86,7 @@ function changeList(saved, pictures, fontName) {
   const moves = Object.keys(saved.moves).length;
   if (moves) list.push(`표지 글씨 위치 ${moves}곳`);
   if (saved.photos.length) list.push('사진 순서');
+  if (galleryButtonNames.has(saved.galleryButton)) list.push(`갤러리 버튼: ${galleryButtonNames.get(saved.galleryButton)}`);
   if (pictures.length) list.push(`타임라인 사진 ${pictures.length}장`);
   return list;
 }
@@ -114,7 +119,9 @@ async function gatherEdits(open = {}) {
     sizes: Object.fromEntries(Object.entries(saved.sizes).map(([key, size]) => [key, size + '%'])),
     colors: saved.colors, backgrounds: saved.backgrounds, inks: saved.inks, papers: saved.papers,
     moves: Object.fromEntries(Object.entries(saved.moves).map(([key, [x, y]]) => [key, `translate: ${x}cqw ${y}cqw`])),
-    photos: saved.photos, pictures,
+    photos: saved.photos,
+    galleryButton: galleryButtonNames.get(saved.galleryButton) || '시안 기본',
+    pictures,
   }));
   return {
     names: drafts.map(draft => draft.name),

@@ -44,9 +44,15 @@ if (new URLSearchParams(location.search).has('edit')) {
     </div>
     <div data-mode="more" hidden>
       <div class="edit-sheet-head"><strong>더보기</strong><button type="button" data-open="main">닫기</button></div>
+      <button type="button" class="edit-item" data-open="gallery-button">갤러리 버튼<small>사진 아래 '더보기' 버튼의 모양을 골라요.</small></button>
       <button type="button" class="edit-item" data-guide>사용법 다시 보기</button>
       <button type="button" class="edit-item" data-reset>처음부터 다시 하기<small>고친 내용을 모두 지우고 편집을 이어 가요.</small></button>
       <button type="button" class="edit-item edit-danger" data-leave>편집 모드 종료<small>고친 내용을 모두 지우고 원래 청첩장으로 돌아가요.</small></button>
+    </div>
+    <div data-mode="gallery-button" hidden>
+      <div class="edit-sheet-head"><strong>갤러리 버튼</strong><button type="button" class="edit-primary" data-open="main">완료</button></div>
+      <div class="edit-looks"></div>
+      <p class="edit-note">손님 화면에서 누르면 사진이 펼쳐지고, 같은 모양의 '접기' 버튼으로 바뀌어요.</p>
     </div>
     <div data-mode="colors" hidden>
       <div class="edit-sheet-head">
@@ -72,16 +78,19 @@ if (new URLSearchParams(location.search).has('edit')) {
   returnButton.textContent = '편집으로 돌아가기';
   returnButton.hidden = true;
   document.body.append(panel, returnButton);
-  new ResizeObserver(() => {
+  function makeRoom() {
     const room = panel.offsetHeight + 'px';
     document.body.style.paddingBottom = room;
     root.style.scrollPaddingBottom = room;
-  }).observe(panel);
+  }
+  new ResizeObserver(makeRoom).observe(panel);
   function open(mode) {
     for (const part of panel.querySelectorAll('[data-mode]')) part.hidden = part.dataset.mode !== mode;
+    root.classList.toggle('edit-choosing-button', mode === 'gallery-button');
     if (mode === 'style') showStyle();
     if (mode === 'send') prepareSending();
     if (mode === 'colors') showColors();
+    if (mode === 'gallery-button') showGalleryButtons();
   }
   panel.addEventListener('click', event => {
     const button = event.target.closest('[data-open]');
@@ -133,9 +142,10 @@ if (new URLSearchParams(location.search).has('edit')) {
     showGuide();
   });
 
-  // Wording: every piece of visible text can be typed over, except the live countdown numbers and the calendar.
+  // Wording: every piece of visible text can be typed over, except the live countdown numbers, the calendar
+  // and the gallery button, whose words follow it as it opens and closes.
   // Each line is saved under its original wording, so the sent file reads as "before": "after".
-  const fixed = '.top-links, .countdown, .days-left, table, .viewer, .opening, .sr-only, .invitation-footer, noscript';
+  const fixed = '.top-links, .countdown, .days-left, table, .viewer, .opening, .sr-only, .invitation-footer, .more-photos, noscript';
   const isWords = node => node.nodeType === Node.TEXT_NODE && node.textContent.trim();
   const editables = [];
   function collect(element) {
@@ -503,6 +513,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   // "손님 화면": hide the outlines and this panel to see the page as guests will.
   function preview(on) {
     if (on) choose(undefined);
+    foldPhotosAtOnce(); // guests first see the gallery folded
     root.classList.toggle('edit-preview', on);
     for (const element of editables) element.contentEditable = on ? 'false' : 'plaintext-only';
     returnButton.hidden = !on;
@@ -526,7 +537,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   const fonts = new Map(fontChoices);
   const fontTargets = {
     titleFont: '#letter h2',
-    bodyFont: '#letter :is(.letter-copy, .family, .milestone time, .milestone p, .wedding-date, .days-to-go)',
+    bodyFont: '#letter :is(.letter-copy, .family, .milestone time, .milestone p, .wedding-date, .days-to-go, .more-photos)',
   };
   const defaultFamily = Object.fromEntries(Object.entries(fontTargets)
     .map(([setting, selector]) => [setting, getComputedStyle(document.querySelector(selector)).fontFamily]));
@@ -852,6 +863,53 @@ if (new URLSearchParams(location.search).has('edit')) {
     dragged = false;
   }, true);
 
+  // Gallery button: the look of the 더보기 button under the photos. While one is being chosen, the gallery is shown
+  // folded with the button in view above the panel, and does not open; it opens and folds in '손님 화면'.
+  const looks = panel.querySelector('.edit-looks');
+  if (!galleryButtonNames.has(state.galleryButton)) state.galleryButton = '';
+  function applyGalleryButton() {
+    if (state.galleryButton) morePhotos.dataset.look = state.galleryButton;
+    else delete morePhotos.dataset.look;
+  }
+  applyGalleryButton();
+  function showGalleryButtons() {
+    choose(undefined);
+    foldPhotosAtOnce();
+    // Each look is drawn on what lies behind the button, in its colour and its (perhaps newly chosen) lettering.
+    const behind = getComputedStyle(morePhotos.closest('.gallery')).backgroundColor;
+    const button = getComputedStyle(morePhotos);
+    const current = state.galleryButton || galleryButtons[0][0];
+    looks.replaceChildren(...galleryButtons.map(([id]) => {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.className = 'edit-look';
+      choice.dataset.choice = id;
+      choice.setAttribute('aria-pressed', id === current);
+      choice.style.background = isClear(behind) ? getComputedStyle(document.querySelector('.invitation')).backgroundColor : behind;
+      choice.style.color = button.color;
+      choice.style.fontFamily = button.fontFamily;
+      choice.innerHTML = '<small></small><span class="more-photos">더보기</span>';
+      choice.firstChild.textContent = galleryButtonNames.get(id);
+      choice.lastChild.dataset.look = id;
+      return choice;
+    }));
+    makeRoom(); // the taller panel needs its room below the page before the page can scroll that far
+    const box = morePhotos.getBoundingClientRect();
+    scrollTo({ top: scrollY + box.bottom + 24 - (innerHeight - panel.offsetHeight), behavior: 'smooth' });
+  }
+  looks.addEventListener('click', event => {
+    const choice = event.target.closest('[data-choice]');
+    if (!choice) return;
+    state.galleryButton = choice.dataset.choice;
+    save();
+    applyGalleryButton();
+    for (const each of looks.children) each.setAttribute('aria-pressed', each === choice);
+  });
+  // The button on the page only shows the look meanwhile; a key pressed on it does not open the gallery either.
+  morePhotos.closest('.gallery').addEventListener('click', event => {
+    if (root.classList.contains('edit-choosing-button')) event.stopPropagation();
+  }, true);
+
   // Story pictures: each can be swapped for a photo from this device. Like added fonts,
   // the photos are kept in the browser's cache storage, one set per edition.
   const pictureShelf = window.caches?.open('wedding-photos');
@@ -939,7 +997,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
   panel.querySelector('[data-reset]').addEventListener('click', async () => {
     const sure = await ask('처음부터 다시 할까요?',
-      '이 시안에서 고친 문구, 글꼴, 글자 크기, 색상, 사진 순서, 사진이 모두 처음대로 돌아가요. 지운 내용은 되살릴 수 없어요.', '모두 지우기');
+      '이 시안에서 고친 문구, 글꼴, 글자 크기, 색상, 사진 순서, 갤러리 버튼, 사진이 모두 처음대로 돌아가요. 지운 내용은 되살릴 수 없어요.', '모두 지우기');
     if (!sure) return;
     await clearEdits();
     location.reload();

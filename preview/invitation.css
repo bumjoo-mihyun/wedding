@@ -39,7 +39,7 @@ body[data-scheme] .story-map { --trail-color: var(--accent); }
 }
 :is(.film, .forest)[data-scheme] .greeting { background: var(--dark); color: var(--glow); }
 .forest[data-scheme] .forest-cover { background: var(--dark); }
-:is(.film, .forest)[data-scheme] .family { color: color-mix(in srgb, var(--glow) 82%, var(--dark)); }
+:is(.film, .forest)[data-scheme] .family, .film[data-scheme] .more-photos { color: color-mix(in srgb, var(--glow) 82%, var(--dark)); }
 :is(.film, .forest)[data-scheme] :is(#letter .greeting h2, .family strong), .film[data-scheme] #letter .gallery h2 {
   color: color-mix(in srgb, var(--glow), var(--accent) 25%);
 }
@@ -196,7 +196,7 @@ body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .postcard .letter-copy { background: repeating-linear-gradient(transparent 0 calc(2.35em - 1px), #d2dfda calc(2.35em - 1px) 2.35em); }
 .film .greeting { background: #352823; color: #f4e7d5; }
 .film #letter .greeting h2, .film .family strong { color: #f7dbb7; }
-.film .family { color: #ddc6ad; }
+.film :is(.family, .more-photos) { color: #ddc6ad; }
 .film .letter-paper { border-color: #705647; }
 .schedule { padding: 48px 24px; }
 .wedding-date { margin: 12px 0 32px; font-size: 16px; }
@@ -290,31 +290,46 @@ body.forest .timeline li:nth-child(even) { justify-items: end; padding-inline: 0
 .gallery { padding: 64px 0 0; }
 .gallery, .viewer { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .gallery h2 { margin: 0 24px 32px; }
-.photographs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
-.photo { width: 100%; border: 0; padding: 0; display: block; overflow: hidden; grid-column: span 2; aspect-ratio: 1 / 1.05; background: var(--light); }
-.original .photo:nth-child(n+4) { grid-column: span 3; }
-.photo img { width: 100%; height: 100%; object-fit: cover; display: block; object-position: center 58%; }
-.photo-ring img, .photo-forest-road img { object-position: center 96%; }
-.photo-shore img { object-position: center 80%; }
-body:not(.original) .photographs { margin-inline: 18px; gap: 8px; grid-template-columns: repeat(2, minmax(0,1fr)); }
-body:not(.original) .photo { grid-column: auto; aspect-ratio: 1; }
-body:not(.original) .photo:first-child { grid-column: 1 / -1; aspect-ratio: 1.55; }
+/* Photos keep their own shapes; invitation.js gives each one as many of the 1px rows as it is tall, plus the gap. */
+.photographs {
+  --gap: 5px; --row-gap: var(--gap);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1px; column-gap: var(--gap);
+}
+.photo { width: 100%; border: 0; padding: 0; display: block; overflow: hidden; align-self: start; background: var(--light); }
+.photo img { width: 100%; height: auto; display: block; }
+body:not(.original) .photographs { --gap: 8px; margin-inline: 18px; }
 .camellia .photo { border: 4px solid #fffdf3; box-shadow: 0 1px 4px #4a483128; }
-.postcard .photographs { padding: 4px 3px 7px; row-gap: 14px; }
+.postcard .photographs { --row-gap: 14px; padding: 4px 3px 7px; }
 .postcard .photo { padding: 4px 4px 9px; background: #fffdf3; box-shadow: 0 2px 5px #455b5429; transform: rotate(-1.3deg); }
 .postcard .photo:nth-child(even) { transform: rotate(1.3deg); }
-body.postcard .photo:nth-child(4), body.postcard .photo:last-child { grid-column: 1 / -1; aspect-ratio: 1.54; }
 .film .gallery { padding: 44px 0 35px; background: #2a201d; }
 .film #letter .gallery h2 { color: #f7dfbf; }
 body.film .photographs {
-  grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; margin-inline: 12px; padding: 10px 14px;
+  --gap: 4px; margin-inline: 12px; padding: 10px 14px;
   background: repeating-linear-gradient(#bd9876 0 5px, transparent 5px 16px) left 4px top 2px / 4px 100% no-repeat,
     repeating-linear-gradient(#bd9876 0 5px, transparent 5px 16px) right 4px top 2px / 4px 100% no-repeat, #382923;
 }
-body.film .photo { aspect-ratio: .83; }
-body.film .photo:first-child { aspect-ratio: 4 / 5; }
-body.forest .photo:first-child { aspect-ratio: 1.15; }
 body:not(.original) .gallery { padding-bottom: 44px; }
+/* Folded, the gallery fades out over its lower row until 더보기 lets the rest slide down; 접기 folds it away again. */
+@property --fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.photo-fold:is(.folded, .unfolding, .refolding) { overflow: clip; mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent); }
+.photo-fold:is(.folded, .refolding) { --fade: var(--column); }
+.photo-fold.folded { max-height: var(--fold); }
+/* The button is quiet words in the invitation's own body lettering: 01 the words alone, 02 a short underline,
+   03 a small chevron below them, 07 a thin square frame. Edit mode lets the couple pick one; 01 is the start. */
+.more-photos {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  min-width: 76px; min-height: 48px; margin: 12px auto 0; padding: 0 12px; border: 0; border-radius: 0; background: none;
+  color: color-mix(in srgb, var(--ink) 82%, var(--paper)); font-size: 16px; font-weight: 400; line-height: 1.4; letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.more-photos:active { opacity: .78; }
+.more-photos[data-look="02"] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.more-photos[data-look="03"]::after {
+  content: ""; width: 6px; height: 6px; margin-bottom: 3px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.more-photos[data-look="03"][aria-expanded="true"]::after { margin: 3px 0 0; transform: rotate(-135deg); }
+.more-photos[data-look="07"] { min-width: 126px; border: 1px solid color-mix(in srgb, currentColor 70%, transparent); border-radius: 2px; }
 .invitation-footer { display: grid; justify-items: center; gap: 40px; padding: 80px 24px 42px; text-align: center; }
 .original .invitation-footer { padding-top: 124px; }
 .share-invite { display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: transparent; font-size: 13px; }
@@ -376,6 +391,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
   .waypoint { transition: background-color .22s ease-out; }
   .awaiting:not(:focus-within) { opacity: 0; translate: 0 15px; }
   .arrived { transition: opacity .7s ease-out, translate .7s cubic-bezier(.19,.68,.22,1); }
+  .photo-fold:is(.unfolding, .refolding) { transition: max-height .4s cubic-bezier(.3,.6,.2,1), --fade .4s ease-out; }
   .photo.arrived:nth-child(even) { transition-delay: .06s; }
   .postcard .photo.awaiting { rotate: -3deg; }
   .postcard .photo.arrived { transition-property: opacity, translate, rotate; }
@@ -422,6 +438,12 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .photo.dragging { opacity: .6; outline: 3px solid var(--accent); outline-offset: -3px; cursor: grabbing; }
 /* Each gallery photo shows its place in the order while editing. */
 .editing .photographs { counter-reset: photo; }
+/* Every photo stays in view while the order is being changed. While the gallery button's look is being chosen, the
+   gallery is shown folded with its button, as guests first see it, and does not open. */
+.editing:not(.edit-preview, .edit-choosing-button) .photo-fold.folded { max-height: none; overflow: visible; mask-image: none; }
+.editing:not(.edit-preview, .edit-choosing-button) .gallery .more-photos { display: none; }
+.edit-choosing-button .gallery :is(.photo-fold, .more-photos) { pointer-events: none; }
+.edit-choosing-button .edit-order-hint { display: none; }
 .editing .photographs .photo { position: relative; counter-increment: photo; }
 .editing .photographs .photo::after {
   content: counter(photo); position: absolute; top: 6px; left: 6px;
@@ -435,7 +457,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-preview [data-edit] { outline: none; cursor: auto; }
 .edit-preview .photo { cursor: pointer; }
 .edit-preview :is(.edit-panel, .edit-tools, .keepsake-change, .edit-order-hint, .top-links) { display: none; }
-.edit-preview .photographs .photo::after { content: none; }
+.edit-preview .photographs .photo::after, .edit-choosing-button .photographs .photo::after { content: none; }
 .edit-return {
   position: fixed; z-index: 7; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50%;
   min-height: 40px; padding: 0 18px; border: 0; border-radius: 20px;
@@ -485,6 +507,12 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-scheme small { font: 11px/1.3 var(--sans); }
 .edit-scheme span { font-size: 20px; line-height: 1.25; }
 .edit-panel .edit-scheme[aria-pressed="true"] { outline: 3px solid #f6f1e8; outline-offset: 1px; font-weight: 600; }
+/* Each look of the gallery button is drawn as it is, on the gallery's own background and in its lettering. */
+.edit-looks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 3px; }
+.edit-panel .edit-look { min-height: 84px; padding: 8px 10px; grid-template-rows: auto 1fr; gap: 2px; border: 0; }
+.edit-look small { justify-self: start; font: 11px/1.3 var(--sans); }
+.edit-look .more-photos { margin: 0; }
+.edit-panel .edit-look[aria-pressed="true"] { outline: 3px solid #f6f1e8; outline-offset: 1px; }
 .edit-panel .edit-item { min-height: 52px; padding: 8px 12px; place-items: center start; align-content: center; gap: 2px; text-align: left; }
 .edit-item small { font-size: 12px; color: #d9cfc2; }
 .edit-panel .edit-danger { border-color: #ffb8a866; color: #ffb8a8; }
