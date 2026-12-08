@@ -4,7 +4,7 @@
 function preventPhotoAction(event) {
   const target = event.target;
   if (!(target instanceof Element)) return;
-  if (target.closest('img, .photo, .viewer figure, .keepsake, .art, .mount, .story-excerpt') || target.querySelector(':scope > img')) {
+  if (target.closest('img, .photo, .viewer figure, .keepsake, .mount') || target.querySelector(':scope > img')) {
     event.preventDefault();
   }
 }
