@@ -236,13 +236,14 @@ function markPhotos(open) {
   morePhotos.setAttribute('aria-expanded', open);
 }
 function settlePhotos(event) {
-  if (event && (event.target !== photoFold || event.propertyName !== 'max-height')) return;
+  if (event && (event.target !== photoFold || event.propertyName !== 'height')) return;
   photoFold.classList.remove('unfolding', 'refolding');
   photoFold.classList.toggle('folded', !photosOpen);
-  photoFold.style.maxHeight = '';
+  photoFold.style.height = '';
 }
 photoFold.addEventListener('transitionend', settlePhotos);
-// Pressed again while still moving, the gallery turns back from wherever it has got to.
+// The gallery's own height moves, rather than a limit on it, so a springy motion can carry it a little past
+// its full or folded height and back. Pressed again while still moving, it turns back from wherever it has got to.
 function showAllPhotos(open) {
   const moving = photoFold.classList.contains('unfolding');
   const buttonTop = morePhotos.getBoundingClientRect().top;
@@ -250,13 +251,13 @@ function showAllPhotos(open) {
   if (open) {
     // The photos under the fold are simply uncovered as it opens, rather than fading in on their own.
     for (const photo of photographs.querySelectorAll('.awaiting')) photo.classList.remove('awaiting');
-    photoFold.style.maxHeight = photographs.offsetHeight + 'px';
+    photoFold.style.height = photographs.offsetHeight + 'px';
   } else {
     if (!moving) {
-      photoFold.style.maxHeight = photographs.offsetHeight + 'px';
+      photoFold.style.height = photographs.offsetHeight + 'px';
       photoFold.offsetHeight; // fold from the full height
     }
-    photoFold.style.maxHeight = 'var(--fold)';
+    photoFold.style.height = 'var(--fold)';
   }
   photoFold.classList.remove('folded', 'unfolding', 'refolding');
   photoFold.classList.add(open ? 'unfolding' : 'refolding');
@@ -274,7 +275,7 @@ morePhotos.addEventListener('click', () => showAllPhotos(!photosOpen));
 function foldPhotosAtOnce() {
   markPhotos(false);
   photoFold.classList.remove('unfolding', 'refolding');
-  photoFold.style.maxHeight = '';
+  photoFold.style.height = '';
   fitPhotos();
 }
 // A photo reached with the keyboard opens the rest, rather than staying hidden under the fold.

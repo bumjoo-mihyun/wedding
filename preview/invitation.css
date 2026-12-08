@@ -314,7 +314,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 @property --fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .photo-fold:is(.folded, .unfolding, .refolding) { overflow: clip; mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent); }
 .photo-fold:is(.folded, .refolding) { --fade: var(--column); }
-.photo-fold.folded { max-height: var(--fold); }
+.photo-fold.folded { height: var(--fold); }
 /* The button is quiet words in the invitation's own body lettering: 01 the words alone, 02 a short underline,
    03 a small chevron below them, 07 a thin square frame. Edit mode lets the couple pick one; 01 is the start. */
 .more-photos {
@@ -391,7 +391,10 @@ body:not(.original) .gallery { padding-bottom: 44px; }
   .waypoint { transition: background-color .22s ease-out; }
   .awaiting:not(:focus-within) { opacity: 0; translate: 0 15px; }
   .arrived { transition: opacity .7s ease-out, translate .7s cubic-bezier(.19,.68,.22,1); }
-  .photo-fold:is(.unfolding, .refolding) { transition: max-height .4s cubic-bezier(.3,.6,.2,1), --fade .4s ease-out; }
+  /* Edit mode can try another speed and motion through these two. */
+  .photo-fold:is(.unfolding, .refolding) {
+    transition: height var(--unfold-time, .4s) var(--unfold-ease, cubic-bezier(.3,.6,.2,1)), --fade var(--unfold-time, .4s) ease-out;
+  }
   .photo.arrived:nth-child(even) { transition-delay: .06s; }
   .postcard .photo.awaiting { rotate: -3deg; }
   .postcard .photo.arrived { transition-property: opacity, translate, rotate; }
@@ -438,10 +441,11 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .photo.dragging { opacity: .6; outline: 3px solid var(--accent); outline-offset: -3px; cursor: grabbing; }
 /* Each gallery photo shows its place in the order while editing. */
 .editing .photographs { counter-reset: photo; }
-/* Every photo stays in view while the order is being changed. While the gallery button's look is being chosen, the
-   gallery is shown folded with its button, as guests first see it, and does not open. */
-.editing:not(.edit-preview, .edit-choosing-button) .photo-fold.folded { max-height: none; overflow: visible; mask-image: none; }
-.editing:not(.edit-preview, .edit-choosing-button) .gallery .more-photos { display: none; }
+/* Every photo stays in view while the order is being changed, with the gallery button below them, marked like the
+   wording as something to change: tapping it opens its choices. While those are open, the gallery is shown folded
+   with its button, as guests first see it, and does not open. */
+.editing:not(.edit-preview, .edit-choosing-button) .photo-fold.folded { height: auto; overflow: visible; mask-image: none; }
+.editing:not(.edit-preview, .edit-choosing-button) .gallery .more-photos { outline: 1px dashed currentColor; outline-offset: 3px; }
 .edit-choosing-button .gallery :is(.photo-fold, .more-photos) { pointer-events: none; }
 .edit-choosing-button .edit-order-hint { display: none; }
 .editing .photographs .photo { position: relative; counter-increment: photo; }
@@ -513,6 +517,15 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-look small { justify-self: start; font: 11px/1.3 var(--sans); }
 .edit-look .more-photos { margin: 0; }
 .edit-panel .edit-look[aria-pressed="true"] { outline: 3px solid #f6f1e8; outline-offset: 1px; }
+/* How fast the gallery opens and how it moves, each choice with a word on what it is like. */
+.edit-motion { display: grid; gap: 6px; }
+.edit-motion > small { font-size: 12px; color: #d9cfc2; }
+.edit-motion-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.edit-motion-choices[data-motion="ease"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.edit-panel .edit-motion-choices button { min-height: 48px; padding: 4px 6px; align-content: center; gap: 1px; line-height: 1.25; }
+.edit-motion-choices button small { font-size: 11px; color: #d9cfc2; }
+.edit-panel .edit-motion-choices [aria-pressed="true"] { border-color: #f6f1e8; background: #f6f1e8; color: #2f2a26; font-weight: 600; }
+.edit-motion-choices [aria-pressed="true"] small { color: #6b6158; font-weight: 400; }
 .edit-panel .edit-item { min-height: 52px; padding: 8px 12px; place-items: center start; align-content: center; gap: 2px; text-align: left; }
 .edit-item small { font-size: 12px; color: #d9cfc2; }
 .edit-panel .edit-danger { border-color: #ffb8a866; color: #ffb8a8; }

@@ -63,7 +63,20 @@ const themeNames = new Map(Object.values(colorThemes).flat().map(([id, name]) =>
 // a pick is kept even when it is that first one, so the text sent says it was chosen.
 const galleryButtons = [['01', '글자만'], ['02', '짧은 밑줄'], ['03', '작은 꺾쇠'], ['07', '작은 테두리']];
 const galleryButtonNames = new Map(galleryButtons.map(([id, name]) => [id, `${id} ${name}`]));
-const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
+// How fast the gallery opens and folds, and how it moves: each with its name, a word on it, and what it is in CSS.
+// The ones marked 기본 are what the page does until another is picked; as with the button, a pick is kept even then.
+const gallerySpeeds = [['0.3', '0.3초', '빠르게', '.3s'], ['0.4', '0.4초', '기본', '.4s'], ['0.6', '0.6초', '여유 있게', '.6s'], ['0.8', '0.8초', '느리게', '.8s']];
+const galleryEases = [
+  ['ease-out', '부드럽게 멈춤', 'ease-out · 기본', 'cubic-bezier(.3,.6,.2,1)'],
+  ['ease-in-out', '천천히 시작·끝', 'ease-in-out', 'ease-in-out'],
+  ['ease-in', '점점 빠르게', 'ease-in', 'ease-in'],
+  ['linear', '일정하게', 'linear', 'linear'],
+  // A spring that runs about an eighth past where it is going, then settles back.
+  ['spring', '통통 튀게', 'spring', 'linear(0, 0.028, 0.102, 0.207, 0.329, 0.458, 0.586, 0.705, 0.812, 0.903, 0.978, 1.036, 1.078, 1.106, 1.121, 1.126, 1.123, 1.115, 1.102, 1.086, 1.07, 1.054, 1.039, 1.025, 1.013, 1.004, 0.996, 0.991, 0.987, 0.985, 0.984, 0.984, 0.985, 0.987, 0.989, 0.991, 0.993, 0.995, 0.997, 0.998, 1)'],
+];
+const gallerySpeedNames = new Map(gallerySpeeds.map(([id, name]) => [id, name]));
+const galleryEaseNames = new Map(galleryEases.map(([id, name, note]) => [id, `${note.split(' · ')[0]} (${name})`]));
+const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', gallerySpeed: '', galleryEase: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
 
 // A saved photo order is kept only while it differs from the gallery's own.
 function changeList(saved, pictures, fontName) {
@@ -87,6 +100,8 @@ function changeList(saved, pictures, fontName) {
   if (moves) list.push(`표지 글씨 위치 ${moves}곳`);
   if (saved.photos.length) list.push('사진 순서');
   if (galleryButtonNames.has(saved.galleryButton)) list.push(`갤러리 버튼: ${galleryButtonNames.get(saved.galleryButton)}`);
+  const motion = [gallerySpeedNames.get(saved.gallerySpeed), galleryEaseNames.get(saved.galleryEase)].filter(Boolean);
+  if (motion.length) list.push(`갤러리 펼침: ${motion.join(', ')}`);
   if (pictures.length) list.push(`타임라인 사진 ${pictures.length}장`);
   return list;
 }
@@ -121,6 +136,8 @@ async function gatherEdits(open = {}) {
     moves: Object.fromEntries(Object.entries(saved.moves).map(([key, [x, y]]) => [key, `translate: ${x}cqw ${y}cqw`])),
     photos: saved.photos,
     galleryButton: galleryButtonNames.get(saved.galleryButton) || '시안 기본',
+    gallerySpeed: gallerySpeedNames.get(saved.gallerySpeed) || '시안 기본',
+    galleryEase: galleryEaseNames.get(saved.galleryEase) || '시안 기본',
     pictures,
   }));
   return {

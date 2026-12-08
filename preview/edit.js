@@ -44,15 +44,26 @@ if (new URLSearchParams(location.search).has('edit')) {
     </div>
     <div data-mode="more" hidden>
       <div class="edit-sheet-head"><strong>더보기</strong><button type="button" data-open="main">닫기</button></div>
-      <button type="button" class="edit-item" data-open="gallery-button">갤러리 버튼<small>사진 아래 '더보기' 버튼의 모양을 골라요.</small></button>
+      <button type="button" class="edit-item" data-open="gallery-button">갤러리 버튼<small>사진 아래 '더보기' 버튼의 모양과 펼치는 움직임을 골라요.</small></button>
       <button type="button" class="edit-item" data-guide>사용법 다시 보기</button>
       <button type="button" class="edit-item" data-reset>처음부터 다시 하기<small>고친 내용을 모두 지우고 편집을 이어 가요.</small></button>
       <button type="button" class="edit-item edit-danger" data-leave>편집 모드 종료<small>고친 내용을 모두 지우고 원래 청첩장으로 돌아가요.</small></button>
     </div>
     <div data-mode="gallery-button" hidden>
-      <div class="edit-sheet-head"><strong>갤러리 버튼</strong><button type="button" class="edit-primary" data-open="main">완료</button></div>
+      <div class="edit-sheet-head">
+        <div class="edit-tabs">
+          <button type="button" data-button-tab="looks">버튼 모양</button>
+          <button type="button" data-button-tab="motion">펼치는 움직임</button>
+        </div>
+        <button type="button" class="edit-primary" data-open="main">완료</button>
+      </div>
       <div class="edit-looks"></div>
-      <p class="edit-note">손님 화면에서 누르면 사진이 펼쳐지고, 같은 모양의 '접기' 버튼으로 바뀌어요.</p>
+      <div class="edit-motion" hidden>
+        <small>속도</small><div class="edit-motion-choices" data-motion="speed"></div>
+        <small>움직임</small><div class="edit-motion-choices" data-motion="ease"></div>
+        <button type="button" class="edit-wide" data-try>손님 화면에서 눌러 보기</button>
+      </div>
+      <p class="edit-note" data-button-hint></p>
     </div>
     <div data-mode="colors" hidden>
       <div class="edit-sheet-head">
@@ -863,18 +874,65 @@ if (new URLSearchParams(location.search).has('edit')) {
     dragged = false;
   }, true);
 
-  // Gallery button: the look of the 더보기 button under the photos. While one is being chosen, the gallery is shown
-  // folded with the button in view above the panel, and does not open; it opens and folds in '손님 화면'.
-  const looks = panel.querySelector('.edit-looks');
+  // Gallery button: the look of the 더보기 button under the photos, and how fast and in what way the gallery opens
+  // and folds. The button shows below the photos while editing too, and tapping it opens these choices. While they
+  // are open, the gallery is shown folded with the button in view above the panel, and does not open;
+  // '손님 화면에서 눌러 보기' tries it as a guest would, then comes back here.
+  const buttonSheet = panel.querySelector('[data-mode="gallery-button"]');
+  const looks = buttonSheet.querySelector('.edit-looks');
+  const motion = buttonSheet.querySelector('.edit-motion');
+  const buttonHint = buttonSheet.querySelector('[data-button-hint]');
+  // A motion this browser cannot draw is left out, rather than offered and not working.
+  const eases = galleryEases.filter(([, , , curve]) => CSS.supports('transition-timing-function', curve));
+  const motions = { speed: ['gallerySpeed', gallerySpeeds, '--unfold-time', '0.4'], ease: ['galleryEase', eases, '--unfold-ease', 'ease-out'] };
   if (!galleryButtonNames.has(state.galleryButton)) state.galleryButton = '';
+  for (const [setting, choices] of Object.values(motions)) {
+    if (!choices.some(([id]) => id === state[setting])) state[setting] = '';
+  }
   function applyGalleryButton() {
     if (state.galleryButton) morePhotos.dataset.look = state.galleryButton;
     else delete morePhotos.dataset.look;
+    for (const [setting, choices, variable] of Object.values(motions)) {
+      const choice = choices.find(([id]) => id === state[setting]);
+      if (choice) photoFold.style.setProperty(variable, choice[3]);
+      else photoFold.style.removeProperty(variable);
+    }
   }
   applyGalleryButton();
+  let buttonTab = 'looks';
   function showGalleryButtons() {
     choose(undefined);
     foldPhotosAtOnce();
+    for (const tab of buttonSheet.querySelectorAll('[data-button-tab]')) tab.setAttribute('aria-pressed', tab.dataset.buttonTab === buttonTab);
+    looks.hidden = buttonTab !== 'looks';
+    motion.hidden = buttonTab !== 'motion';
+    if (buttonTab === 'looks') {
+      fillLooks();
+      buttonHint.textContent = "손님 화면에서 누르면 사진이 펼쳐지고, 같은 모양의 '접기' 버튼으로 바뀌어요.";
+    } else {
+      fillMotion();
+      buttonHint.textContent = '펼칠 때와 접을 때 모두 이 속도와 움직임으로 움직여요.';
+    }
+    makeRoom(); // the taller panel needs its room below the page before the page can scroll that far
+    const box = morePhotos.getBoundingClientRect();
+    scrollTo({ top: scrollY + box.bottom + 24 - (innerHeight - panel.offsetHeight), behavior: 'smooth' });
+  }
+  function fillMotion() {
+    for (const [kind, [setting, choices, , usual]] of Object.entries(motions)) {
+      const current = state[setting] || usual;
+      buttonSheet.querySelector(`[data-motion="${kind}"]`).replaceChildren(...choices.map(([id, name, note]) => {
+        const choice = document.createElement('button');
+        choice.type = 'button';
+        choice.dataset.choice = id;
+        choice.setAttribute('aria-pressed', id === current);
+        choice.innerHTML = '<span></span><small></small>';
+        choice.firstChild.textContent = name;
+        choice.lastChild.textContent = note;
+        return choice;
+      }));
+    }
+  }
+  function fillLooks() {
     // Each look is drawn on what lies behind the button, in its colour and its (perhaps newly chosen) lettering.
     const behind = getComputedStyle(morePhotos.closest('.gallery')).backgroundColor;
     const button = getComputedStyle(morePhotos);
@@ -893,21 +951,44 @@ if (new URLSearchParams(location.search).has('edit')) {
       choice.lastChild.dataset.look = id;
       return choice;
     }));
-    makeRoom(); // the taller panel needs its room below the page before the page can scroll that far
-    const box = morePhotos.getBoundingClientRect();
-    scrollTo({ top: scrollY + box.bottom + 24 - (innerHeight - panel.offsetHeight), behavior: 'smooth' });
   }
-  looks.addEventListener('click', event => {
-    const choice = event.target.closest('[data-choice]');
-    if (!choice) return;
-    state.galleryButton = choice.dataset.choice;
-    save();
-    applyGalleryButton();
-    for (const each of looks.children) each.setAttribute('aria-pressed', each === choice);
+  buttonSheet.querySelector('.edit-tabs').addEventListener('click', event => {
+    const tab = event.target.closest('[data-button-tab]');
+    if (!tab) return;
+    buttonTab = tab.dataset.buttonTab;
+    showGalleryButtons();
   });
-  // The button on the page only shows the look meanwhile; a key pressed on it does not open the gallery either.
+  for (const list of [looks, ...motion.querySelectorAll('[data-motion]')]) {
+    list.addEventListener('click', event => {
+      const choice = event.target.closest('[data-choice]');
+      if (!choice) return;
+      state[list === looks ? 'galleryButton' : motions[list.dataset.motion][0]] = choice.dataset.choice;
+      save();
+      applyGalleryButton();
+      for (const each of list.children) each.setAttribute('aria-pressed', each === choice);
+    });
+  }
+  let backTo;
+  buttonSheet.querySelector('[data-try]').addEventListener('click', () => {
+    backTo = 'gallery-button';
+    open('main');
+    preview(true);
+    // The button sits a little above the middle of the screen, so the photos can be seen opening below it.
+    scrollTo({ top: scrollY + morePhotos.getBoundingClientRect().top - innerHeight * 0.4, behavior: 'instant' });
+  });
+  returnButton.addEventListener('click', () => {
+    if (backTo) open(backTo);
+    backTo = undefined;
+  });
+  // While editing, the button opens its choices instead of the photos; while they are open, it only shows its look.
+  // A press from the keyboard reaching a photo (see invitation.js) opens nothing either.
   morePhotos.closest('.gallery').addEventListener('click', event => {
+    if (previewing()) return;
     if (root.classList.contains('edit-choosing-button')) event.stopPropagation();
+    else if (event.target.closest('.more-photos')) {
+      event.stopPropagation();
+      if (event.isTrusted) open('gallery-button');
+    }
   }, true);
 
   // Story pictures: each can be swapped for a photo from this device. Like added fonts,
