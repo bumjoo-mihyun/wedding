@@ -114,7 +114,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     showDialog(`
       <h2>이렇게 고쳐요</h2>
       <ol>
-        <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 글자 크기와 색상도 바꿔요. 표지 글씨는 눌러서 고른 뒤 끌면 자리를 옮기고, 그림 글씨는 두 손가락으로 크기도 바꿔요. 전체 글꼴과 색은 아래 '글꼴·색'에서 한 번에 바꿔요.</span></li>
+        <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 글자 크기와 색상도 바꿔요. 표지 글씨는 끌어서 바로 자리를 옮기고, 그림 글씨는 두 손가락으로 크기도 바꿔요. 전체 글꼴과 색은 아래 '글꼴·색'에서 한 번에 바꿔요.</span></li>
         <li><span><b>사진은 꾹 누른 채 끌어서</b> 순서를 옮겨요. 사진을 누르면 나오는 앞으로 · 뒤로 버튼도 써요. <span data-story></span> 사진은 '사진 바꾸기'로 다른 사진을 넣어요.</span></li>
         <li><span><b>다 고쳤으면 '보내기'</b>에서 '복사하기'를 누르고, 청첩장을 만들어준 분께 보내주세요. 다른 시안에서 고친 내용도 한 번에 복사돼요.</span></li>
       </ol>
@@ -162,6 +162,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   const movables = [...cover.querySelectorAll('.moon-words, .moon-names, .moon-date, .moon-place, .love-line, .camellia-cover h1, .garden-date, .forest-heading, .forest-imprint, .post-head > p, .address-lines, .film-meta, .negative p, .film-cover h1')];
   const moveKeys = new Map(movables.map(piece => [piece, piece.alt ? piece.alt + ' 그림' : piece.textContent.replace(/\s+/g, ' ').trim()]));
   const drawnWords = movables.filter(piece => piece.nodeName === 'IMG');
+  for (const piece of movables) piece.classList.add('edit-movable');
   for (const picture of drawnWords) {
     picture.dataset.edit = moveKeys.get(picture);
     picture.draggable = false;
@@ -258,14 +259,12 @@ if (new URLSearchParams(location.search).has('edit')) {
   let toldCarry = false;
   function choose(element) {
     chosen?.classList.remove('edit-chosen');
-    for (const piece of movables) piece.classList.remove('edit-carry-ready');
     chosen = element;
     chosen?.classList.add('edit-chosen');
     const piece = chosen && pieceOf(chosen);
-    piece?.classList.add('edit-carry-ready');
     if (piece && !toldCarry) {
       toldCarry = true;
-      tell(piece.nodeName === 'IMG' ? '끌어서 옮기고, 두 손가락으로 벌리거나 오므려 크기를 바꿔요.' : '고른 표지 글씨는 끌어서 옮길 수 있어요.', 6000);
+      tell(piece.nodeName === 'IMG' ? '끌어서 옮기고, 두 손가락으로 벌리거나 오므려 크기를 바꿔요.' : '표지 글씨는 끌어서 바로 옮길 수 있어요.', 6000);
     }
     placeTools();
     // The colour part of the panel follows the chosen wording, and closes when nothing is chosen.
@@ -332,9 +331,9 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
     placeTools();
   });
-  // Chosen cover lettering follows a finger or the mouse when dragged, with the rest of its line,
+  // Cover lettering follows a finger or the mouse when dragged, with the rest of its line,
   // and lettering drawn as a picture grows or shrinks between two fingers. A tap without moving edits as before.
-  // Only chosen lettering is dragged, so swiping across the cover still scrolls the page.
+  // Swiping on the lettering moves it rather than scrolling, so the page scrolls from the rest of the cover.
   let gesture;
   const fingerGap = fingers => {
     const [a, b] = [...fingers.values()];
@@ -355,11 +354,11 @@ if (new URLSearchParams(location.search).has('edit')) {
     };
   }
   document.addEventListener('pointerdown', event => {
-    const piece = chosen && pieceOf(chosen);
-    if (!piece || pieceOf(event.target) !== piece) return;
+    const piece = !previewing() && pieceOf(event.target);
+    if (!piece) return;
     const finger = { x: event.clientX, y: event.clientY };
     if (!gesture) {
-      gesture = { piece, fingers: new Map([[event.pointerId, finger]]), start: finger, from: state.moves[moveKeys.get(piece)] || [0, 0] };
+      gesture = { piece, pressed: event.target, fingers: new Map([[event.pointerId, finger]]), start: finger, from: state.moves[moveKeys.get(piece)] || [0, 0] };
     } else if (gesture.piece === piece && piece.nodeName === 'IMG' && gesture.fingers.size === 1) {
       gesture.fingers.set(event.pointerId, finger);
       gesture.carry = undefined;
@@ -395,6 +394,10 @@ if (new URLSearchParams(location.search).has('edit')) {
       };
       root.classList.add('edit-carrying');
       try { piece.setPointerCapture(event.pointerId); } catch {}
+      // The lettering being carried is chosen, so its tools follow it; typing elsewhere stops.
+      const words = gesture.pressed.closest('[data-edit]') || piece.querySelector('[data-edit]');
+      if (editables.includes(document.activeElement) && !piece.contains(document.activeElement)) document.activeElement.blur();
+      if (words && chosen !== words) choose(words);
     }
     getSelection().removeAllRanges(); // a mouse drag over words would otherwise select them
     const { unit, left, right, top, bottom } = gesture.carry;

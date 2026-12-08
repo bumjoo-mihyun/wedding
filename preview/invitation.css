@@ -32,15 +32,15 @@ h1, h2, p, figure, ol { margin: 0; }
 /* The lettering lifted off the photo, laid back where it was so it can be moved and resized. */
 .moon-cover .moon-words { position: absolute; left: 6.78%; top: 6.51%; width: 86.44%; height: auto; }
 .moon-names {
-  position: absolute; top: 76.6%; left: 0; width: 100%; height: 3.065%;
+  position: absolute; top: 91.85%; left: 0; width: 100%; height: 3.065%; /* moved below the date and place in edit mode */
   display: grid; grid-template-columns: 42.4% 14.93% 42.67%; align-items: center;
   font: 400 20px/1 "Gamja Flower", var(--sans); letter-spacing: 1px;
 }
 .moon-names span:first-child { text-align: right; }
 .moon-names i { font: normal 600 20px/1 var(--serif); text-align: center; }
 .moon-date, .moon-place { position: absolute; width: 100%; text-align: center; font-size: 16px; line-height: 20px; }
-.moon-date { top: 81.48%; }
-.moon-place { top: 85.24%; }
+.moon-date { top: 83.2%; }
+.moon-place { top: 87.33%; }
 .opening {
   position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; display: grid; place-items: center;
   border: 0; padding: 0; background: #fff5f0; color: #b76e79; font: 400 69px/1.3 var(--script);
@@ -75,7 +75,7 @@ h1, h2, p, figure, ol { margin: 0; }
 .postcard-cover::before { top: 0; }
 .postcard-cover::after { bottom: 0; }
 .post-head { position: absolute; inset: 5% 7% auto; display: flex; justify-content: space-between; align-items: center; height: 15%; }
-.post-head > p { font: 18.5cqw/1 var(--script); transform: rotate(-5deg); }
+.post-head > p { position: relative; left: 3.2cqw; top: -.2cqw; font: 14.8cqw/1 var(--script); transform: rotate(-5deg); }
 .postage { position: relative; display: flex; align-items: center; justify-content: end; width: 34%; height: 90%; }
 .stamp {
   height: 94%; aspect-ratio: .8; padding: 5px; background: #faf7e9;
@@ -139,6 +139,9 @@ h1, h2, p, figure, ol { margin: 0; }
 #letter section { text-align: center; }
 #letter h2 { font: 400 27px/1.5 var(--serif); letter-spacing: -.05em; color: var(--accent); }
 .original #letter h2 { font: 400 32px/1.5 "Hi Melody", var(--serif); letter-spacing: -.016em; }
+/* Alex Brush draws only the English titles; Korean ones keep the myeongjo, as chosen in edit mode. */
+.postcard #letter h2 { font-family: "Alex Brush", var(--serif); }
+.postcard #letter :is(#schedule-title, #gallery-title) { font-size: 45.9px; }
 .greeting { padding: 64px 24px; }
 .greeting h2 { margin-bottom: 40px; }
 .letter-paper { margin: auto; max-width: 384px; border: 1px solid var(--rule); padding: 32px 20px; }
@@ -462,11 +465,13 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-tools[data-kind="text"] [data-for="photo"], .edit-tools[data-kind="photo"] [data-for="text"] { display: none; }
 .edit-tools button { min-width: 48px; height: 38px; padding: 0 12px; border: 0; border-radius: 19px; background: transparent; color: inherit; font: inherit; white-space: nowrap; }
 .edit-tools button:disabled { opacity: .35; cursor: default; }
-/* Chosen cover lettering is dragged by the finger instead of scrolling the page. */
-.editing .edit-carry-ready { touch-action: none; }
-.editing .edit-carry-ready, .editing .edit-carry-ready [data-edit] { cursor: move; }
+/* Cover lettering is dragged by the finger instead of scrolling the page; the rest of the cover still scrolls. */
+.editing .edit-movable { touch-action: none; }
+.editing .edit-movable, .editing .edit-movable [data-edit] { cursor: move; }
+.edit-preview .edit-movable { touch-action: pan-x pan-y; }
+.edit-preview .edit-movable, .edit-preview .edit-movable [data-edit] { cursor: auto; }
 .edit-carrying, .edit-carrying * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
-.editing img[data-edit] { pointer-events: auto; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.editing img[data-edit] { pointer-events: auto; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .edit-tools [data-restore] { margin-left: 2px; border-left: 1px solid #ffffff33; border-radius: 0 19px 19px 0; }
 .edit-tools output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 
