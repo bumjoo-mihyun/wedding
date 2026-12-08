@@ -22,12 +22,22 @@
 </head>
 <body>
   <script>
-    // Each visit opens one of the five drafts at random. The draft is read from the same files as the preview,
-    // so every change made there shows here too, while the address stays this one and links shared from the
-    // page lead back here. The preview's own links (the collection, edit mode) are hidden for guests.
+    // Each visit opens, at random, one of the five drafts this device has not seen yet; once all five have been
+    // seen, a new round starts that does not open with the last one again. The draft is read from the same files
+    // as the preview, so every change made there shows here too, while the address stays this one and links shared
+    // from the page lead back here. The preview's own links (the collection, edit mode) are hidden for guests.
     (async () => {
       const drafts = ['forest', 'original', 'camellia', 'postcard', 'film'];
-      const folder = `preview/${drafts[Math.floor(Math.random() * drafts.length)]}/`;
+      let seen = [];
+      try { seen = JSON.parse(localStorage.getItem('wedding-seen')) || []; } catch {}
+      let left = drafts.filter(draft => !seen.includes(draft));
+      if (!left.length) {
+        left = drafts.filter(draft => draft !== seen.at(-1));
+        seen = [];
+      }
+      const draft = left[Math.floor(Math.random() * left.length)];
+      try { localStorage.setItem('wedding-seen', JSON.stringify([...seen, draft])); } catch {}
+      const folder = `preview/${draft}/`;
       try {
         const response = await fetch(folder, { cache: 'no-cache' });
         if (!response.ok) throw new Error(response.status);
