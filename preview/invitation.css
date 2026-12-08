@@ -411,6 +411,8 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 }
 .top-links a { display: grid; place-items: center; padding: 0 14px; color: #fff; font: 13px var(--sans); text-decoration: none; }
 .editing .edit-entry { display: none; }
+/* Guests open a draft from the wedding address, which has no collection or edit mode to link to. */
+[data-guest] :is(.top-links, .page-links) { display: none; }
 
 /* Edit mode (?edit) */
 .editing [data-edit] { outline: 1px dashed currentColor; outline-offset: 3px; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: text; }
