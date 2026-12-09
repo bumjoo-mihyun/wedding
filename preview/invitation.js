@@ -1,34 +1,70 @@
 'use strict';
 
 const theme = document.body.className;
-// Every draft uses the wording sent back from edit mode. A line break in a name starts a new line.
-// The fourth item, when there is one, follows the name in smaller type; starting with a line break, on a line of its own.
-const storyOnTwoLines = [
-  ['2023. 07', '첫 만남\nin 대회장', 'meeting'],
-  ['2024. 07', '우리가 된 날', 'dating'],
-  ['2025. 01', '첫 여행\nto Sydney', 'trip'],
-  ['2025. 08', '첫 대회\nin Jeju', 'tournament'],
-  ['2027. 03', '1000일,\n그리고 결혼', 'thousand'],
-];
+// Each story entry has its date, photo and wording. A note keeps its beginnings in small type.
 const storyWithNotes = [
-  ['2023. 07', '첫 만남', 'meeting', 'in 대회장'],
-  ['2024. 07', '우리가 된 날', 'dating'],
-  ['2025. 01', '첫 여행', 'trip', 'to Sydney'],
-  ['2025. 08', '함께한 첫 대회', 'tournament', 'in Jeju'],
-  ['2027. 03', '1000일,', 'thousand', '그리고 결혼'],
+  ['2023. 07', 'meeting', '첫 만남', 'in 대회장'],
+  ['2024. 07', 'dating', '우리가 된 날'],
+  ['2025. 01', 'trip', '첫 여행', 'to Sydney'],
+  ['2025. 08', 'tournament', '함께한 첫 대회', 'in Jeju'],
+  ['2027. 03', 'thousand', '1000일,', '그리고 결혼'],
 ];
-const story = {
-  original: [
-    ['2023. 07', '첫 만남', 'meeting', 'in 대회장'],
-    ['2024. 07', '우리가 된 날', 'dating'],
-    ['2025. 01', '첫 여행', 'trip', 'to Sydney'],
-    ['2025. 08', '함께한 첫 대회', 'tournament', '\nin Jeju'],
-    ['2027. 03', '1000일,', 'thousand', '그리고 결혼'],
+const stories = {
+  original: storyWithNotes.map(entry => entry[1] === 'tournament' ? [...entry.slice(0, 3), '\nin Jeju'] : entry),
+  postcard: [
+    ['2023. 07', 'meeting', '첫 만남 in 대회장'],
+    ['2024. 07', 'dating', '우리가 된 날'],
+    ['2025. 01', 'trip', '첫 여행 to Sydney'],
+    ['2025. 08', 'tournament', '함께한 첫 대회\nin Jeju'],
+    ['2027. 03', 'thousand', '1000일,\n그리고 결혼'],
   ],
-  postcard: storyOnTwoLines,
-  film: storyOnTwoLines,
-  camellia: storyWithNotes,
-}[theme] || storyWithNotes;
+  film: [
+    ['2023. 07', 'meeting', '첫 만남 in 대회장'],
+    ['2024. 07', 'dating', '우리가 된 날'],
+    ['2025. 01', 'trip', '첫 여행 to Sydney'],
+    ['2025. 08', 'tournament', '첫 대회 in Jeju'],
+    ['2027. 03', 'thousand', '1000일,\n그리고 결혼'],
+  ],
+};
+const story = stories[theme] || storyWithNotes;
+
+// Keep the old keys for wording that changed so existing local edits can still find it.
+const previousStoryWords = {
+  meeting: '첫 만남&#10;in 대회장', trip: '첫 여행&#10;to Sydney', tournament: '첫 대회&#10;in Jeju',
+};
+const part = (words, { size, color, font, small } = {}) => {
+  const tag = small ? 'small' : 'span';
+  const families = { barunpen: 'NanumBarunpen', ridibatang: 'RIDIBatang', suit: 'SUIT' };
+  const fontSize = (small ? .75 : 1) * size / 100 + 'em';
+  const styles = [size && `font-size:${fontSize}`, color && `color:${color}`,
+    font && `font-family:${families[font]},var(--serif)`].filter(Boolean);
+  return `<${tag} class="edit-part"${small ? ' data-small="1"' : ''}${size ? ` data-size="${size}"` : ''}${color ? ` data-color="${color}"` : ''}${font ? ` data-font="${font}"` : ''} style="${styles.join(';')}">${words}</${tag}>`;
+};
+const storyLettering = {
+  original: {
+    meeting: part('첫 만남 ', { size: 110 }) + part('in 대회장', { small: true, size: 110 }),
+  },
+  camellia: {
+    meeting: '첫 만남 ' + part('in 대회장', { size: 75 }),
+    trip: '첫 여행 ' + part('to Sydney', { size: 70 }),
+  },
+  postcard: {
+    meeting: '첫 만남 ' + part('in 대회장', { size: 80 }),
+    trip: part('첫 여행', { font: 'barunpen' }) + part(' to Sydney', { font: 'barunpen', size: 80 }),
+    tournament: part('함께한 첫 대회', { font: 'barunpen' }) + '<br>' + part('in Jeju', { font: 'barunpen', size: 85 }),
+    thousand: '1000일,<br>' + part('그리고 결혼', { size: 85 }),
+  },
+  film: {
+    meeting: part('첫 만남', { size: 115 }) + part(' in 대회장', { size: 85 }),
+    dating: part('우리가 된 날', { size: 115 }),
+    trip: part('첫 여행', { size: 110 }) + ' ' + part('to Sydney', { size: 75 }),
+    tournament: part('첫 대회', { size: 120 }) + ' ' + part('in Jeju', { size: 80 }),
+    thousand: part('1000일,', { size: 120 }) + '<br>' + part('그리고 결혼', { size: 90 }),
+  },
+};
+const timelineWording = (image, name, note) => storyLettering[theme]?.[image]
+  ?? name.replaceAll('\n', '<br>') + (note ? `${note.startsWith('\n') ? '<br>' : ' '}<small>${note.trim()}</small>` : '');
+
 const photoDescriptions = {
   ring: '반지 너머로 보이는 바닷가의 프러포즈',
   rackets: '돌담에 나란히 앉아 꽃으로 꾸민 라켓을 든 모습',
@@ -56,7 +92,21 @@ const titles = {
 };
 const sectionOrder = ['greeting', 'schedule', 'story', 'gallery'];
 const [greetingTitle, dateTitle, storyTitle, galleryTitle] = titles[theme];
+const familyInk = {
+  forest: ['#a8c5dd', '#f2c9d2'], camellia: ['#5f91ec', '#d9839a'],
+  postcard: ['#4b80e2', '#dd466c'], film: ['#60aae6'],
+}[theme];
+const familyName = (name, index) => familyInk?.[index] ? part(name, { color: familyInk[index] }) : name;
+const fatherLine = theme === 'camellia' ? '박희봉·' + part('이', { font: 'ridibatang' }) + '진명의 아들' : '박희봉·이진명의 아들';
 const promise = '양가 가족들만 모시고 조용히 식을 올리게 되어<br>직접 모시지 못하는 점 양해 부탁드리며,<br>보내주시는 응원 잊지 않고<br>서로 아끼며 성실히 살겠습니다.';
+
+const promisePassage = '히 식을 올리게 되어<br>직접 모시지 못하는 점 양해 부탁드리며,<br>보내주시는 응원 잊지 않고<br>서로 아끼며 성실히';
+const greetingPromise = theme === 'postcard'
+  ? promise.replace(promisePassage, part(promisePassage, { font: 'suit' }))
+  : promise;
+const weddingDate = theme === 'camellia'
+  ? '<time datetime="2027-03-27" data-edit-original="2027년 3월 27일 토요일" lang="en">2027. 03. 27. Sat</time>'
+  : '<time datetime="2027-03-27">2027년 3월 27일 토요일</time>';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const cover = document.querySelector('.cover');
@@ -115,16 +165,16 @@ const sections = {
     <h2 id="greeting-title">${greetingTitle}</h2>
     <div class="letter-paper">
       <p class="letter-copy">특별한 날이 아니어도 서로를 웃게 하는 사람과<br>평범한 날들을 오래 나누며,<br>이제 더 넓은 세상에서의 새로운 내일을<br>함께 열어가려 합니다.</p>
-      <p class="letter-copy">${promise}</p>
+      <p class="letter-copy">${greetingPromise}</p>
       <div class="family">
-        <p>박희봉·이진명의 아들<strong>범주</strong></p>
-        <p>박영환·최다온의 딸<strong>미현</strong></p>
+        <p><span class="parent-name">${fatherLine}</span><strong>${familyName('범주', 0)}</strong></p>
+        <p><span class="parent-name">박영환·최다온의 딸</span><strong>${familyName('미현', 1)}</strong></p>
       </div>
     </div>
   </section>`,
   schedule: `<section id="schedule" class="schedule" aria-labelledby="schedule-title">
     <h2 id="schedule-title">${dateTitle}</h2>
-    <p class="wedding-date"><time datetime="2027-03-27">2027년 3월 27일 토요일</time></p>
+    <p class="wedding-date">${weddingDate}</p>
     <div class="almanac">
       <p class="month">3월</p>
       <table aria-label="2027년 3월 예식 달력">
@@ -147,11 +197,11 @@ const sections = {
         <path class="trail-guide"/><path class="trail-ink" clip-path="url(#read-trail)"/>
       </svg>
       <ol class="timeline">
-      ${story.map(([date, name, image, note]) => `
+      ${story.map(([date, image, name, note]) => `
         <li>
           <span class="waypoint" aria-hidden="true"></span>
           <div class="keepsake"><img src="../assets/story-${image}.webp" alt="${[name, note].filter(Boolean).join(' ').replace(/\s+/g, ' ')} 기념사진" loading="lazy"></div>
-          <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p>${name.replaceAll('\n', '<br>')}${note ? `${note.startsWith('\n') ? '<br>' : ' '}<small>${note.trim()}</small>` : ''}</p></div>
+          <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p${(theme === 'postcard' || theme === 'film') && previousStoryWords[image] ? ` data-edit-original="${previousStoryWords[image]}"` : ''}>${timelineWording(image, name, note)}</p></div>
         </li>`).join('')}
       </ol>
     </div>

@@ -1,3 +1,15 @@
+@font-face { font-family: "Cafe24 Oneprettynight"; src: url("fonts/cafe24-oneprettynight.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Single Day"; src: url("fonts/single-day.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Jeju Myeongjo"; src: url("fonts/jeju-myeongjo.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "MaruBuri"; src: url("fonts/maru-buri.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "RIDIBatang"; src: url("fonts/ridi-batang.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Parisienne"; src: url("fonts/parisienne.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "SUIT"; src: url("fonts/suit.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Pretendard"; src: url("fonts/pretendard.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Josefin Sans"; src: url("fonts/josefin-sans.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("fonts/eb-garamond.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Allura"; src: url("fonts/allura.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Nanum GaRamYeonGgoc"; src: url("fonts/nanum-garamyeonggoc.woff2") format("woff2"); font-display: swap; }
 @font-face {
   font-family: "Alex Brush"; src: url("fonts/alex-brush.ttf?v=5") format("truetype"); font-display: swap;
 }

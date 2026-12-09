@@ -190,8 +190,9 @@ if (new URLSearchParams(location.search).has('edit')) {
   function collect(element) {
     if (element.matches(fixed)) return;
     const nodes = [...element.childNodes];
-    if (nodes.some(isWords)) {
-      if ([...element.children].every(child => child.nodeName === 'BR' || child.nodeName === 'SMALL' && !child.children.length || child.matches('.days-left'))) {
+    if (nodes.some(isWords) || element.querySelector(':scope > .edit-part')) {
+      if ([...element.children].every(child => child.nodeName === 'BR' || child.nodeName === 'SMALL' && !child.children.length
+        || child.matches('.days-left, .edit-part'))) {
         editables.push(element);
         return;
       }
@@ -352,19 +353,22 @@ if (new URLSearchParams(location.search).has('edit')) {
     if (JSON.stringify(parts) === JSON.stringify(originalParts.get(key) || [])) delete state.parts[key];
     else state.parts[key] = parts;
   }
+  function* partRanges(whole, parts) {
+    for (const { text, nth = 1, ...look } of parts || []) {
+      let from = -1;
+      for (let time = 0; time < nth; time++) {
+        from = whole.indexOf(text, from + 1);
+        if (from < 0) break;
+      }
+      if (from >= 0) yield { from, to: from + text.length, look };
+    }
+  }
   function applyParts(element) {
     const parts = state.parts[element.dataset.edit] ?? originalParts.get(element.dataset.edit);
     if (!parts && !element.querySelector('.edit-part')) return;
     const whole = textOf(element);
     drawRuns(element, [{ text: whole, look: null }]);
-    for (const { text, nth = 1, ...look } of parts || []) {
-      let found = -1;
-      for (let time = 0; time < nth; time++) {
-        found = whole.indexOf(text, found + 1);
-        if (found < 0) break;
-      }
-      if (found >= 0) restyle(element, found, found + text.length, look);
-    }
+    for (const { from, to, look } of partRanges(whole, parts)) restyle(element, from, to, look);
     keepParts(element); // letters no longer in the wording let their look go
   }
   const seen = new Map();
@@ -377,13 +381,17 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
     for (const count of element.querySelectorAll('.days-left')) count.contentEditable = 'false'; // typed around, not into
     const original = readText(element);
-    seen.set(original, (seen.get(original) || 0) + 1);
-    const key = seen.get(original) > 1 ? `${original} (${seen.get(original)})` : original;
+    const wording = element.dataset.editOriginal ?? original;
+    const occurrence = (seen.get(wording) || 0) + 1;
+    seen.set(wording, occurrence);
+    const key = occurrence > 1 ? `${wording} (${occurrence})` : wording;
     element.dataset.edit = key;
     originals.set(element, original);
     const parts = partsOf(element);
     if (parts.length) originalParts.set(key, parts);
-    if (element.querySelector('small, .days-left')) carryApart(element, key);
+    const hasOldNote = element.querySelector('small, .days-left')
+      || theme === 'camellia' && element.matches('.milestone p') && element.querySelector('.edit-part');
+    if (!(key in state.text) && !(key in state.parts) && hasOldNote) carryApart(element, key);
     if (key in state.text) writeText(element, state.text[key]);
     element.contentEditable = 'plaintext-only';
     element.addEventListener('input', () => {
@@ -400,7 +408,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   // others' as their letters'. Letters given a look within any of them are let go.
   function carryApart(element, key) {
     const looks = { font: state.fonts, size: state.sizes, color: state.colors, background: state.backgrounds };
-    const pieces = [...element.childNodes].filter(node => node.nodeName === 'SMALL' || isWords(node));
+    const pieces = [...element.childNodes].filter(node => node.matches?.('.edit-part') || isWords(node));
     const was = pieces.map(node => textOf(node).trim());
     if (!was.some(words => [state.text, ...Object.values(looks)].some(saved => words in saved))) return;
     for (const saved of Object.values(looks)) {
@@ -420,11 +428,13 @@ if (new URLSearchParams(location.search).has('edit')) {
       }
       const [words, whole] = [was[index], textOf(node)];
       const [before, after] = [whole.slice(0, whole.indexOf(words)), whole.slice(whole.indexOf(words) + words.length)];
-      const look = Object.fromEntries(Object.entries(looks).filter(([, saved]) => index && saved[words]).map(([name, saved]) => [name, String(saved[words])]));
-      if (node.nodeName === 'SMALL') look.small = '1';
-      add(before, null);
+      const base = Object.fromEntries(lookNames.filter(name => node.dataset?.[name]).map(name => [name, node.dataset[name]]));
+      const own = Object.fromEntries(Object.entries(looks).filter(([, saved]) => index && saved[words]).map(([name, saved]) => [name, String(saved[words])]));
+      const look = { ...base, ...own };
+      const baseLook = Object.keys(base).length ? base : null;
+      add(before, baseLook);
       add(state.text[words] ?? words, Object.keys(look).length ? look : null);
-      add(after, null);
+      add(after, baseLook);
     }
     const text = runs.map(run => run.text).join('').trim();
     if (text !== originals.get(element)) state.text[key] = text;
@@ -590,7 +600,13 @@ if (new URLSearchParams(location.search).has('edit')) {
       const size = Math.min(300, Math.max(50, Number(lookAt(chosen, part.from).size || 100) + Number(button.dataset.step)));
       restylePicked({ size: size === 100 ? '' : size });
     } else if (button.matches('[data-restore]') && part) {
-      restylePicked({ font: '', size: '', color: '', background: '' });
+      restyle(chosen, part.from, part.to, { font: '', size: '', color: '', background: '' });
+      for (const { from, to, look } of partRanges(textOf(chosen), originalParts.get(key))) {
+        if (from < part.to && to > part.from) restyle(chosen, Math.max(from, part.from), Math.min(to, part.to), look);
+      }
+      keepParts(chosen);
+      save();
+      markPicked();
     } else if (button.dataset.step) {
       const size = Math.min(300, Math.max(50, (state.sizes[key] || 100) + Number(button.dataset.step)));
       if (size === 100) delete state.sizes[key];
@@ -659,11 +675,13 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
   function hasLookWithin(element, { from, to }) {
     let at = 0;
-    return runsOf(element).some(({ text, look }) => {
-      const start = at;
-      at += text.length;
-      return look && Object.keys(look).some(name => name !== 'small') && start < to && at > from; // a note's small letters are not a change
-    });
+    const published = [...partRanges(textOf(element), originalParts.get(element.dataset.edit))];
+    return published.some(part => part.from < to && part.to > from && Object.keys(part.look).some(name => name !== 'small'))
+      || runsOf(element).some(({ text, look }) => {
+        const start = at;
+        at += text.length;
+        return look && Object.keys(look).some(name => name !== 'small') && start < to && at > from;
+      });
   }
   // Where a point in the wording falls, counted in letters, and the other way round.
   function offsetIn(element, node, offset) {
@@ -977,7 +995,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   const fonts = new Map(fontChoices);
   const fontTargets = {
     titleFont: '#letter h2',
-    bodyFont: '#letter :is(.letter-copy, .family, .milestone time, .milestone p, .wedding-date, .days-to-go, .more-photos)',
+    bodyFont: '#letter :is(.letter-copy, .family .parent-name, .family strong, .milestone time, .milestone p, .wedding-date time, .days-to-go, .more-photos)',
   };
   const defaultFamily = Object.fromEntries(Object.entries(fontTargets)
     .map(([setting, selector]) => [setting, getComputedStyle(document.querySelector(selector)).fontFamily]));

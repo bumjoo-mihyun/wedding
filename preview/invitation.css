@@ -8,9 +8,7 @@ body {
   background: #e9e4da; color: var(--ink); font-family: var(--serif);
 }
 body.original {
-  --paper: #f4eef2; --ink: #333; --accent: #ff44a3; --light: #fff0f7; --rule: #ff44a399;
-  /* Deeper accents, tinted boxes and quieter wording; a theme chosen in edit mode changes them all together. */
-  --deep: #b95385; --pill-ink: #bc317a; --tint: #ff44a312; --pill: #ff44a31c; --frame: #d9d9d9; --quiet: #797979; --outside: #e9e0e7;
+  --paper: #f6e8e9; --ink: #3e3337; --accent: #c24c7f; --deep: #9a3966;
   background: var(--outside); font-family: NanumBarunpen, var(--sans);
 }
 body.camellia { --paper: #fbf7ec; --accent: #674b43; --light: #eeeedd; --rule: #babc9f; background: #e4e3d8; }
@@ -23,12 +21,13 @@ body[data-scheme] {
   --light: color-mix(in srgb, var(--paper), var(--accent) 9%); --rule: color-mix(in srgb, var(--accent) 45%, var(--paper));
   --outside: color-mix(in srgb, var(--paper), #000 6%); background: var(--outside);
 }
-body.original[data-scheme] {
+body.original {
+  --outside: color-mix(in srgb, var(--paper), #000 6%);
   --light: color-mix(in srgb, var(--paper), #fff 45%); --rule: color-mix(in srgb, var(--accent) 60%, transparent);
   --pill-ink: var(--deep); --tint: color-mix(in srgb, var(--accent) 7%, transparent); --pill: color-mix(in srgb, var(--accent) 11%, transparent);
   --frame: color-mix(in srgb, var(--ink) 16%, transparent); --quiet: color-mix(in srgb, var(--ink) 78%, var(--paper));
 }
-body[data-scheme] .story-map { --trail-color: var(--accent); }
+body.original .story-map, body[data-scheme] .story-map { --trail-color: var(--accent); }
 :is(.camellia, .postcard, .film)[data-scheme] .story { background: var(--band); }
 .camellia[data-scheme] .camellia-cover { background: var(--paper); color: var(--ink); }
 .camellia[data-scheme] .love-line { color: var(--accent); }
@@ -120,7 +119,7 @@ html:has(> body > .opening) { overflow: hidden; scrollbar-gutter: stable; }
 .camellia-cover h1 { position: absolute; top: 72.4%; width: 100%; font: 400 8.3cqw/1.3 var(--serif); letter-spacing: .075em; }
 .camellia-cover h1 i { display: inline-block; font: 400 1.05em/1 var(--script); color: #85544c; }
 .garden-date { position: absolute; top: 83.6%; width: 100%; font-size: 3.5cqw; line-height: 1.7; }
-.garden-date span { display: block; font: italic 3.75cqw/1.6 Georgia, serif; color: #646c59; }
+.garden-date > span { display: block; font: italic 3.75cqw/1.6 Georgia, serif; color: #646c59; }
 
 .postcard-cover { background: #e9f0ed; color: #284d5b; }
 .postcard-cover::before, .postcard-cover::after {
@@ -180,15 +179,16 @@ html:has(> body > .opening) { overflow: hidden; scrollbar-gutter: stable; }
   background: linear-gradient(145deg, #122b20a3, transparent 45%);
 }
 .forest-heading { position: absolute; z-index: 1; top: 8%; left: 8%; text-shadow: 0 1px 9px #14251e66; }
-.forest-heading h1 { margin: 0; font: 400 9.8cqw/1.3 var(--serif); letter-spacing: -.075em; }
+.forest-heading h1 { margin: 0; font: 700 11.76cqw/1.3 var(--serif); letter-spacing: -.075em; }
 .forest-heading p { display: flex; align-items: baseline; gap: 1.6cqw; margin-top: 2.8cqw; font: 4.8cqw/1.4 var(--serif); }
+.forest-heading p > span { font-size: 1.35em; }
 .forest-heading i { font: 1.35em/1 var(--script); color: #ece3b7; }
 .forest-imprint {
   position: absolute; inset: 89% 0 0; padding-inline: 8%; display: flex; justify-content: space-between;
   align-items: center; gap: 10px; border-top: 1px solid #a9ab85; color: #f4efdb;
 }
 .forest-imprint time { font: 4cqw/1.4 Georgia, serif; letter-spacing: .06em; }
-.forest-imprint span { font: italic 4.15cqw/1.4 Georgia, serif; }
+.forest-imprint > span { font: italic 4.15cqw/1.4 Georgia, serif; }
 
 #letter section { text-align: center; }
 #letter h2 { font: 400 27px/1.5 var(--serif); letter-spacing: -.05em; color: var(--accent); }
@@ -282,7 +282,8 @@ body.camellia .timeline li { grid-template-columns: minmax(0, 96px) minmax(0, 1f
 .camellia .waypoint { left: 19px; width: 13px; height: 20px; border-radius: 12px 0; rotate: 23deg; }
 .camellia li:nth-child(even) .waypoint { rotate: -25deg; border-radius: 0 12px; }
 .camellia .milestone { width: 100%; padding-block: 7px; border-bottom: 1px solid #b9c5aa; }
-.camellia .timeline li:nth-child(2) .milestone p { font-size: 19px; } /* '우리가 된 날' at 95%, as sent back from edit mode */
+body.camellia .milestone p { font-size: 19px; }
+.camellia .timeline li:nth-child(2) .milestone p { font-size: 18.05px; }
 .camellia .milestone p { word-break: keep-all; }
 .camellia .milestone small { display: block; font-size: 14px; }
 .postcard .story { background: #e4eeeb; }
@@ -387,6 +388,41 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 }
 .viewer-nav button { font-size: 32px; }
 .viewer, .viewer * { touch-action: pan-x; }
+/* The approved lettering and colours are the starting point for guests and the editor. */
+.original .greeting { background-color: #ffe0e7; }
+.original #letter h2 { font-size: 33.6px; }
+.original .milestone time { font-size: 13.2px; }
+.original .milestone p { font-family: "Single Day", var(--serif); }
+.original .timeline li:not(:first-child) .milestone p { font-size: 18.7px; }
+
+.forest #letter h2,
+:is(.forest, .original, .film) :is(.letter-copy, .family .parent-name, .family strong, .wedding-date time, .month, .days-to-go),
+body.forest .milestone p,
+body.forest .milestone time,
+.film #letter #greeting-title { font-family: "Cafe24 Oneprettynight", var(--serif); }
+
+.camellia :is(.camellia-cover h1, .garden-date time) { font-family: "Jeju Myeongjo", var(--serif); }
+.camellia :is(.letter-copy, .family strong, #letter h2, .month),
+body.camellia .milestone p { font-family: MaruBuri, var(--serif); }
+.camellia :is(.family .parent-name, .wedding-date time, .days-to-go),
+body.camellia .timeline li:not(:nth-child(4)) .milestone time { font-family: RIDIBatang, var(--serif); }
+
+.postcard .address-lines :is(h1, time) { font-family: Parisienne, var(--serif); }
+.postcard #letter #greeting-title,
+body.postcard .milestone p { font-family: NanumBarunpen, var(--serif); }
+.postcard :is(.letter-copy, .family .parent-name, .family strong, .wedding-date time, .days-to-go) { font-family: SUIT, var(--serif); }
+.postcard .month { font-family: Pretendard, var(--serif); }
+body.postcard .milestone time { font-family: "Josefin Sans", var(--serif); }
+
+.film .film-meta > * { font-family: "EB Garamond", var(--serif); }
+.film .film-meta > span { font-size: 1.35em; }
+.film .film-meta > time { font-size: 1.2em; }
+.film .negative p > span { font-family: Allura, var(--serif); font-size: 1.15em; }
+.film #letter #gallery-title { font-size: 48.195px; }
+body.film .milestone time { font-family: "Single Day", var(--serif); }
+body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
+.film .family p:last-child strong { color: #f2c9d2; }
+
 @media (max-width: 355px) {
   .greeting { padding-inline: 16px; }
   .original .letter-paper { padding-inline: 12px; }
@@ -586,7 +622,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-panel .edit-swatch-own { background: conic-gradient(#e85d5d, #e8c35d, #6fbf73, #5db3e8, #8d6be8, #e85dbb, #e85d5d); color: #fff; text-shadow: 0 1px 2px #0009; }
 .edit-panel .edit-swatch[aria-pressed="true"], .edit-panel .edit-swatch-on, .edit-swatch-own:focus-within { outline: 2px solid #f6f1e8; outline-offset: 2px; }
 /* Letters given a look of their own inside a piece of wording stay in its line, whatever the wording's own spans do. */
-.editing span.edit-part { display: inline; font: inherit; }
+span.edit-part { display: inline; font: inherit; }
 ::highlight(edit-picked) { text-decoration: underline 3px #e8a33d; }
 .edit-painted { padding: .08em .35em; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .edit-panel .edit-wide { min-height: 48px; }

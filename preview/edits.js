@@ -160,8 +160,151 @@ const appliedMoves = {
 const shareButtonKey = '공유하기';
 // The gallery's button is saved under a name of its own, as its words change between 더보기 and 접기; it moves by pixels too.
 const galleryButtonKey = '더보기 버튼';
+// The submitted settings now rendered by the invitation. Used once to retain only unpublished local changes.
+const publishedEdits = {
+  forest: {
+    titleFont: 'gounbam',
+    sizes: {
+      135: ["미현", "범주"],
+      120: ["함께 걷는 길"],
+    },
+    fonts: {
+      "gounbam": ["특별한 날이 아니어도 서로를 웃게 하는 사람과\n평범한 날들을 오래 나누며,\n이제 더 넓은 세상에서의 새로운 내일을\n함께 열어가려 합니다.", "양가 가족들만 모시고 조용히 식을 올리게 되어\n직접 모시지 못하는 점 양해 부탁드리며,\n보내주시는 응원 잊지 않고\n서로 아끼며 성실히 살겠습니다.", "박희봉·이진명의 아들", "범주 (2)", "박영환·최다온의 딸", "미현 (2)", "저희, 결혼합니다", "결혼하는 날", "2027년 3월 27일 토요일", "3월", "범주 ♥ 미현의 결혼식이 [남은 날]일 남았습니다.", "우리가 걸어온 길", "2023. 07", "첫 만남 in 대회장", "2024. 07", "우리가 된 날", "2025. 01", "첫 여행 to Sydney", "2025. 08", "함께한 첫 대회 in Jeju", "2027. 03", "1000일, 그리고 결혼", "갤러리"],
+    },
+    parts: {
+      "범주 (2)": [{"text": "범주", "color": "#a8c5dd"}],
+      "미현 (2)": [{"text": "미현", "color": "#f2c9d2"}],
+    },
+  },
+  original: {
+    scheme: 'j6',
+    papers: {
+      "greeting": "#ffe0e7",
+    },
+    sizes: {
+      110: ["2023. 07", "2024. 07", "우리가 된 날", "2025. 01", "첫 여행 to Sydney", "2025. 08", "함께한 첫 대회\nin Jeju", "2027. 03", "1000일, 그리고 결혼"],
+      105: ["갤러리", "우리의 이야기", "결혼하는 날", "저희, 결혼합니다"],
+    },
+    fonts: {
+      "gounbam": ["특별한 날이 아니어도 서로를 웃게 하는 사람과\n평범한 날들을 오래 나누며,\n이제 더 넓은 세상에서의 새로운 내일을\n함께 열어가려 합니다.", "양가 가족들만 모시고 조용히 식을 올리게 되어\n직접 모시지 못하는 점 양해 부탁드리며,\n보내주시는 응원 잊지 않고\n서로 아끼며 성실히 살겠습니다.", "박희봉·이진명의 아들", "범주", "미현", "박영환·최다온의 딸", "2027년 3월 27일 토요일", "3월", "범주 ♥ 미현의 결혼식이 [남은 날]일 남았습니다."],
+      "singleday": ["첫 만남 in 대회장", "우리가 된 날", "첫 여행 to Sydney", "함께한 첫 대회\nin Jeju", "1000일, 그리고 결혼"],
+    },
+    parts: {
+      "첫 만남 in 대회장": [{"text": "첫 만남 ", "size": "110"}, {"text": "in 대회장", "small": "1", "size": "110"}],
+    },
+  },
+  camellia: {
+    text: {
+      "2027년 3월 27일 토요일": "2027. 03. 27. Sat",
+    },
+    sizes: {
+      95: ["첫 만남 in 대회장", "우리가 된 날", "첫 여행 to Sydney", "함께한 첫 대회 in Jeju", "1000일, 그리고 결혼"],
+    },
+    fonts: {
+      "jejumyeongjo": ["범주", "미현", "2027. 03. 27. Sat"],
+      "maruburi": ["저희, 결혼합니다", "특별한 날이 아니어도 서로를 웃게 하는 사람과\n평범한 날들을 오래 나누며,\n이제 더 넓은 세상에서의 새로운 내일을\n함께 열어가려 합니다.", "양가 가족들만 모시고 조용히 식을 올리게 되어\n직접 모시지 못하는 점 양해 부탁드리며,\n보내주시는 응원 잊지 않고\n서로 아끼며 성실히 살겠습니다.", "범주 (2)", "미현 (2)", "결혼하는 날", "3월", "우리의 기록", "첫 만남 in 대회장", "우리가 된 날", "첫 여행 to Sydney", "함께한 첫 대회 in Jeju", "1000일, 그리고 결혼", "갤러리"],
+      "ridibatang": ["박희봉·이진명의 아들", "박영환·최다온의 딸", "2027년 3월 27일 토요일", "범주 ♥ 미현의 결혼식이 [남은 날]일 남았습니다.", "2023. 07", "2024. 07", "2025. 01", "2027. 03"],
+    },
+    parts: {
+      "박희봉·이진명의 아들": [{"text": "이", "font": "ridibatang"}],
+      "범주 (2)": [{"text": "범주", "color": "#5f91ec"}],
+      "미현 (2)": [{"text": "미현", "color": "#d9839a"}],
+      "첫 만남 in 대회장": [{"text": "in 대회장", "size": "75"}],
+      "첫 여행 to Sydney": [{"text": "to Sydney", "size": "70"}],
+    },
+  },
+  postcard: {
+    text: {
+      "첫 만남\nin 대회장": "첫 만남 in 대회장",
+      "첫 여행\nto Sydney": "첫 여행 to Sydney",
+      "첫 대회\nin Jeju": "함께한 첫 대회\nin Jeju",
+    },
+    fonts: {
+      "parisienne": ["Bumjoo", "Mihyun", "Saturday, 27 March 2027"],
+      "barunpen": ["소중한 분들께", "첫 만남\nin 대회장", "우리가 된 날", "첫 대회\nin Jeju", "1000일,\n그리고 결혼"],
+      "suit": ["특별한 날이 아니어도 서로를 웃게 하는 사람과\n평범한 날들을 오래 나누며,\n이제 더 넓은 세상에서의 새로운 내일을\n함께 열어가려 합니다.", "양가 가족들만 모시고 조용히 식을 올리게 되어\n직접 모시지 못하는 점 양해 부탁드리며,\n보내주시는 응원 잊지 않고\n서로 아끼며 성실히 살겠습니다.", "박희봉·이진명의 아들", "범주", "미현", "박영환·최다온의 딸", "2027년 3월 27일 토요일", "범주 ♥ 미현의 결혼식이 [남은 날]일 남았습니다."],
+      "pretendard": ["3월"],
+      "josefin": ["2023. 07", "2024. 07", "2025. 01", "2025. 08", "2027. 03"],
+    },
+    parts: {
+      "양가 가족들만 모시고 조용히 식을 올리게 되어\n직접 모시지 못하는 점 양해 부탁드리며,\n보내주시는 응원 잊지 않고\n서로 아끼며 성실히 살겠습니다.": [{"text": "히 식을 올리게 되어\n직접 모시지 못하는 점 양해 부탁드리며,\n보내주시는 응원 잊지 않고\n서로 아끼며 성실히", "font": "suit"}],
+      "범주": [{"text": "범주", "color": "#4b80e2"}],
+      "미현": [{"text": "미현", "color": "#dd466c"}],
+      "첫 만남\nin 대회장": [{"text": "in 대회장", "size": "80"}],
+      "첫 여행\nto Sydney": [{"text": "첫 여행", "font": "barunpen"}, {"text": " to Sydney", "font": "barunpen", "size": "80"}],
+      "첫 대회\nin Jeju": [{"text": "함께한 첫 대회", "font": "barunpen"}, {"text": "in Jeju", "font": "barunpen", "size": "85"}],
+      "1000일,\n그리고 결혼": [{"text": "그리고 결혼", "size": "85"}],
+    },
+  },
+  film: {
+    text: {
+      "첫 만남\nin 대회장": "첫 만남 in 대회장",
+      "첫 여행\nto Sydney": "첫 여행 to Sydney",
+      "첫 대회\nin Jeju": "첫 대회 in Jeju",
+    },
+    colors: {
+      "미현": "#f2c9d2",
+    },
+    sizes: {
+      135: ["Brisbane, Australia"],
+      120: ["27 MAR 2027"],
+      115: ["Our"],
+      105: ["Moments on Film"],
+    },
+    fonts: {
+      "ebgaramond": ["Brisbane, Australia", "27 MAR 2027"],
+      "allura": ["Our"],
+      "gounbam": ["소중한 분들께", "특별한 날이 아니어도 서로를 웃게 하는 사람과\n평범한 날들을 오래 나누며,\n이제 더 넓은 세상에서의 새로운 내일을\n함께 열어가려 합니다.", "양가 가족들만 모시고 조용히 식을 올리게 되어\n직접 모시지 못하는 점 양해 부탁드리며,\n보내주시는 응원 잊지 않고\n서로 아끼며 성실히 살겠습니다.", "박희봉·이진명의 아들", "범주", "미현", "박영환·최다온의 딸", "2027년 3월 27일 토요일", "3월", "범주 ♥ 미현의 결혼식이 [남은 날]일 남았습니다."],
+      "singleday": ["2023. 07", "2024. 07", "2025. 08", "2027. 03", "2025. 01"],
+      "garamyeonggoc": ["1000일,\n그리고 결혼", "첫 대회\nin Jeju", "첫 여행\nto Sydney", "우리가 된 날", "첫 만남\nin 대회장"],
+    },
+    parts: {
+      "범주": [{"text": "범주", "color": "#60aae6"}],
+      "첫 만남\nin 대회장": [{"text": "첫 만남", "size": "115"}, {"text": " in 대회장", "size": "85"}],
+      "우리가 된 날": [{"text": "우리가 된 날", "size": "115"}],
+      "첫 여행\nto Sydney": [{"text": "첫 여행", "size": "110"}, {"text": "to Sydney", "size": "75"}],
+      "첫 대회\nin Jeju": [{"text": "첫 대회", "size": "120"}, {"text": "in Jeju", "size": "80"}],
+      "1000일,\n그리고 결혼": [{"text": "1000일,", "size": "120"}, {"text": "그리고 결혼", "size": "90"}],
+    },
+  },
+};
+function removePublishedEdits(name, saved) {
+  const published = publishedEdits[name];
+  if (!published || saved.designVersion === 1) return;
+  saved.designVersion = 1;
+  for (const setting of ['titleFont', 'scheme']) {
+    if (saved[setting] === published[setting]) saved[setting] = '';
+  }
+  if (saved.galleryButton === usualGalleryButton) saved.galleryButton = '';
+  for (const setting of ['text', 'colors', 'papers']) {
+    for (const [key, value] of Object.entries(published[setting] || {})) {
+      if (saved[setting][key] === value) delete saved[setting][key];
+    }
+  }
+  for (const [id, keys] of Object.entries(published.fonts || {})) {
+    for (const key of keys) {
+      if (saved.fonts[key] === id) delete saved.fonts[key];
+    }
+  }
+  for (const [size, keys] of Object.entries(published.sizes || {})) {
+    for (const key of keys) {
+      if (saved.sizes[key] === Number(size)) delete saved.sizes[key];
+      else if (key in saved.sizes) saved.sizes[key] = Number((saved.sizes[key] * 100 / size).toFixed(2));
+    }
+  }
+  for (const [key, parts] of Object.entries(published.parts || {})) {
+    const local = saved.parts[key];
+    if (local?.length === parts.length && parts.every((part, index) =>
+      Object.keys(part).length === Object.keys(local[index]).length
+      && Object.entries(part).every(([field, value]) => String(local[index][field]) === value))) {
+      delete saved.parts[key];
+    }
+  }
+}
+
 function loadEdits(name) {
   const saved = { text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', gallerySpeed: '', galleryEase: '', galleryRows: [], sizes: {}, fonts: {}, colors: {}, backgrounds: {}, parts: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) };
+  removePublishedEdits(name, saved);
   for (const [key, move] of Object.entries(appliedMoves[name] || {})) {
     if (String(saved.moves[key]) === String(move)) delete saved.moves[key];
   }
@@ -169,7 +312,7 @@ function loadEdits(name) {
 }
 
 // A saved photo order is kept only while it differs from the gallery's own.
-function changeList(saved, pictures, fontName) {
+function changeList(saved, pictures, fontName, name) {
   const list = [];
   const wording = Object.keys(saved.text).length;
   const sizes = Object.keys(saved.sizes).length;
@@ -181,7 +324,11 @@ function changeList(saved, pictures, fontName) {
   const backgrounds = Object.keys(saved.backgrounds).length;
   if (colors) list.push(`글자색 ${colors}곳`);
   if (backgrounds) list.push(`배경색 ${backgrounds}곳`);
-  const parts = Object.values(saved.parts).flat().filter(part => part.font || part.size || part.color || part.background).length; // a note's own small letters are no change
+  const parts = Object.entries(saved.parts).reduce((count, [key, runs]) => {
+    const restyled = runs.filter(part => part.font || part.size || part.color || part.background).length;
+    // An empty list can be an explicit removal of the design's own lettering.
+    return count + (restyled || Number(key in (publishedEdits[name]?.parts || {})));
+  }, 0);
   if (parts) list.push(`글자 일부 꾸밈 ${parts}곳`);
   const inks = Object.keys(saved.inks).map(name => inkNames[name]);
   const papers = Object.keys(saved.papers).length;
@@ -221,7 +368,7 @@ async function gatherEdits(open = {}) {
   const drafts = Object.keys(editions).map(name => {
     const saved = open[name] || loadEdits(name);
     const swapped = pictures[name] || [];
-    return { name, saved, pictures: swapped, list: changeList(saved, swapped, fontName) };
+    return { name, saved, pictures: swapped, list: changeList(saved, swapped, fontName, name) };
   }).filter(draft => draft.list.length);
   const report = drafts.map(({ name, saved, pictures }) => ({
     edition: editions[name], theme: name,
