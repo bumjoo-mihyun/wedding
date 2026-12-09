@@ -31,11 +31,16 @@ body.original[data-scheme^="moon-dark-"] {
   --light: var(--card); --tint: var(--card); --pill: var(--card);
   --frame: color-mix(in srgb, var(--card), var(--quiet) 32%);
 }
-.original[data-scheme^="moon-dark-"] .greeting { background-color: var(--greeting); }
+.original[data-scheme^="moon-dark-"] .greeting {
+  background-color: var(--greeting);
+  background-image: linear-gradient(to bottom, var(--shore), transparent);
+  background-size: 100% 48px;
+  background-repeat: no-repeat;
+}
 .original[data-scheme^="moon-dark-"] :is(.letter-paper, .almanac, .keepsake) { background: var(--card); }
 .original[data-scheme^="moon-dark-"] .almanac td time { background: var(--deep); color: var(--card); }
-.original[data-scheme^="moon-dark-"] :is(.family strong, .almanac :is(td, th):last-child) { color: #ccdaff; }
-.original[data-scheme^="moon-dark-"] :is(.family p + p strong, .almanac :is(td, th):first-child) { color: #ffbfcd; }
+.original[data-scheme^="moon-dark-"] :is(.family strong, .almanac :is(td, th):last-child) { color: var(--cool, #ccdaff); }
+.original[data-scheme^="moon-dark-"] :is(.family p + p strong, .almanac :is(td, th):first-child) { color: var(--warm, #ffbfcd); }
 .original[data-scheme^="moon-dark-"] .share-invite > span { background: var(--card); color: var(--ink); }
 body.original .story-map, body[data-scheme] .story-map { --trail-color: var(--accent); }
 :is(.camellia, .postcard, .film)[data-scheme] .story { background: var(--band); }
