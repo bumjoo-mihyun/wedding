@@ -66,8 +66,8 @@ if (coverPhoto.complete && coverPhoto.naturalWidth) startPhotoEntrance();
 else coverPhoto.addEventListener('load', startPhotoEntrance, { once: true });
 
 // Every draft opens as the invitation the couple pointed to does: "Together, Always" written in letter by letter over
-// the page's colour, then lifted away to show the cover, whose own entrance starts then. A tap skips it.
-// The parts of the letter wait for it too (see reading.js).
+// the page's colour, then lifted away to show the cover, whose own entrance starts then. It cannot be skipped: until
+// it is gone, it lies over the page and takes every tap. The parts of the letter wait for it too (see reading.js).
 let unveil;
 const coverUnveiled = new Promise(resolve => {
   unveil = () => {
@@ -77,10 +77,9 @@ const coverUnveiled = new Promise(resolve => {
 });
 if (reducedMotion.matches) unveil();
 else {
-  const opening = document.createElement('button');
-  opening.type = 'button';
+  const opening = document.createElement('div');
   opening.className = 'opening';
-  opening.setAttribute('aria-label', '오프닝 건너뛰기');
+  opening.setAttribute('aria-hidden', 'true');
   let order = 0;
   opening.innerHTML = '<span class="opening-words" lang="en">' + ['Together,', 'Always'].map(word =>
     '<span>' + Array.from(word, char =>
@@ -93,15 +92,10 @@ else {
   opening.addEventListener('animationstart', event => {
     if (event.animationName === 'lift-veil') unveil();
   });
-  const hideOpening = () => {
+  window.setTimeout(() => {
     unveil();
     opening.remove();
-  };
-  const openingTimer = window.setTimeout(hideOpening, 2500);
-  opening.addEventListener('click', () => {
-    clearTimeout(openingTimer);
-    hideOpening();
-  });
+  }, 2500);
 }
 
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
