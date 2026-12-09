@@ -3,21 +3,90 @@
 // What the edit mode of each edition saved in this browser, gathered into one text to send.
 // Every edition's edit mode and the collection page copy it from here.
 const editions = { forest: '함께 걷는 길', original: '달빛의 약속', camellia: '동백 편지', postcard: '바다 엽서', film: '노을 필름' };
-// The fonts this site carries: the name each is shown by, and the family that draws it.
-const fontChoices = [
-  ['', ['시안 기본']],
-  ['myeongjo', ['나눔명조', '"Invitation Myeongjo"']],
-  ['batang', ['고운바탕', '"Gowun Batang"']],
-  ['songmyung', ['송명', '"Song Myung"']],
-  ['diphylleia', ['디필레이아', 'Diphylleia']],
-  ['gothic', ['고딕', 'var(--sans)']],
-  ['dodum', ['고운돋움', '"Gowun Dodum"']],
-  ['barunpen', ['나눔바른펜', 'NanumBarunpen']],
-  ['pen', ['나눔손글씨 펜', '"Nanum Pen"']],
-  ['gamja', ['감자꽃', '"Gamja Flower"']],
-  ['melody', ['하이멜로디', '"Hi Melody"']],
-  ['alex', ['Alex Brush (영문)', '"Alex Brush"']],
-];
+// The fonts this site carries, by kind: the name each is shown by, the family that draws it, and its file in fonts/
+// (each with a small peek/ copy holding only the letters the font lists show). The English ones draw no Korean.
+const fontShelves = {
+  '명조·바탕': [
+    ['myeongjo', '나눔명조', '"Invitation Myeongjo"', 'nanum-myeongjo-full'],
+    ['maruburi', '마루부리', 'MaruBuri', 'maru-buri'],
+    ['batang', '고운바탕', '"Gowun Batang"', 'gowun-batang'],
+    ['ridibatang', '리디바탕', 'RIDIBatang', 'ridi-batang'],
+    ['notoserif', '노토 세리프', '"Noto Serif KR"', 'noto-serif-kr'],
+    ['hahmlet', '함렛', 'Hahmlet', 'hahmlet'],
+    ['songmyung', '송명', '"Song Myung"', 'song-myung'],
+    ['diphylleia', '디필레이아', 'Diphylleia', 'diphylleia'],
+    ['iropke', '이롭게바탕', '"Iropke Batang"', 'iropke-batang'],
+    ['jejumyeongjo', '제주명조', '"Jeju Myeongjo"', 'jeju-myeongjo'],
+    ['grandiflora', '그랜디플로라', '"Grandiflora One"', 'grandiflora-one'],
+  ],
+  '고딕·돋움': [
+    ['gothic', '고딕', 'var(--sans)', ''],
+    ['pretendard', '프리텐다드', 'Pretendard', 'pretendard'],
+    ['suit', '수트', 'SUIT', 'suit'],
+    ['squareneo', '나눔스퀘어 네오', '"NanumSquare Neo"', 'nanum-square-neo'],
+    ['paperlogy', '페이퍼로지', 'Paperlogy', 'paperlogy'],
+    ['gothica1', '고딕 A1', '"Gothic A1"', 'gothic-a1'],
+    ['dodum', '고운돋움', '"Gowun Dodum"', 'gowun-dodum'],
+    ['plexkr', 'IBM 플렉스 산스', '"IBM Plex Sans KR"', 'ibm-plex-sans-kr'],
+    ['nanumgothic', '나눔고딕', '"Nanum Gothic"', 'nanum-gothic'],
+    ['squareround', '나눔스퀘어라운드', '"NanumSquareRound"', 'nanum-square-round'],
+    ['gmarket', 'G마켓 산스', '"Gmarket Sans"', 'gmarket-sans'],
+    ['sunflower', '선플라워', 'Sunflower', 'sunflower'],
+  ],
+  '손글씨': [
+    ['barunpen', '나눔바른펜', 'NanumBarunpen', 'nanum-barunpen'],
+    ['pen', '나눔손글씨 펜', '"Nanum Pen"', 'nanum-pen'],
+    ['brush', '나눔손글씨 붓', '"Nanum Brush Script"', 'nanum-brush'],
+    ['gounbam', '카페24 고운밤', '"Cafe24 Oneprettynight"', 'cafe24-oneprettynight'],
+    ['dahaeng', '나눔손글씨 다행체', '"Nanum DaHaengCe"', 'nanum-dahaeng'],
+    ['miraenamu', '나눔손글씨 미래나무', '"Nanum MiRaeNaMu"', 'nanum-miraenamu'],
+    ['loveletter', '나눔손글씨 아빠의 연애편지', '"Nanum ABbaEuiYeonAePyeonJi"', 'nanum-love-letter'],
+    ['sonpyeonji', '나눔손글씨 손편지체', '"Nanum SonPyeonJiCe"', 'nanum-sonpyeonji'],
+    ['ggocnaeeum', '나눔손글씨 꽃내음', '"Nanum GgocNaeEum"', 'nanum-ggocnaeeum'],
+    ['beodeunamu', '나눔손글씨 버드나무', '"Nanum BeoDeuNaMu"', 'nanum-beodeunamu'],
+    ['moonorbit', '나눔손글씨 달의궤도', '"Nanum DarEuiGweDo"', 'nanum-moon-orbit'],
+    ['areumdeuri', '나눔손글씨 아름드리 꽃나무', '"Nanum AReumDeuRiGgocNaMu"', 'nanum-areumdeuri'],
+    ['gamja', '감자꽃', '"Gamja Flower"', 'gamja-flower-full'],
+    ['melody', '하이멜로디', '"Hi Melody"', 'hi-melody-full'],
+    ['sinhonbubu', '나눔손글씨 신혼부부', '"Nanum SinHonBuBu"', 'nanum-sinhonbubu'],
+    ['bareunjeongsin', '나눔손글씨 바른정신', '"Nanum BaReunJeongSin"', 'nanum-bareunjeongsin'],
+    ['ddaregeeommaga', '나눔손글씨 딸에게 엄마가', '"Nanum DdarEGeEomMaGa"', 'nanum-ddaregeeommaga'],
+    ['garamyeonggoc', '나눔손글씨 가람연꽃', '"Nanum GaRamYeonGgoc"', 'nanum-garamyeonggoc'],
+    ['seongsir', '나눔손글씨 성실체', '"Nanum SeongSirCe"', 'nanum-seongsir'],
+    ['hanyun', '나눔손글씨 한윤체', '"Nanum HanYunCe"', 'nanum-hanyun'],
+    ['sea', '나눔손글씨 세아체', '"Nanum SeACe"', 'nanum-sea'],
+    ['poorstory', '서툰이야기', '"Poor Story"', 'poor-story'],
+    ['gaegu', '개구쟁이', 'Gaegu', 'gaegu'],
+    ['singleday', '싱글데이', '"Single Day"', 'single-day'],
+  ],
+  '영문': [
+    ['alex', 'Alex Brush', '"Alex Brush"', 'alex-brush-full'],
+    ['greatvibes', 'Great Vibes', '"Great Vibes"', 'great-vibes'],
+    ['satisfy', 'Satisfy', 'Satisfy', 'satisfy'],
+    ['allura', 'Allura', 'Allura', 'allura'],
+    ['dancing', 'Dancing Script', '"Dancing Script"', 'dancing-script'],
+    ['cormorant', 'Cormorant Garamond', '"Cormorant Garamond"', 'cormorant-garamond'],
+    ['playfair', 'Playfair Display', '"Playfair Display"', 'playfair-display'],
+    ['ebgaramond', 'EB Garamond', '"EB Garamond"', 'eb-garamond'],
+    ['instrument', 'Instrument Serif', '"Instrument Serif"', 'instrument-serif'],
+    ['bodoni', 'Bodoni Moda', '"Bodoni Moda"', 'bodoni-moda'],
+    ['cinzel', 'Cinzel', 'Cinzel', 'cinzel'],
+    ['pinyon', 'Pinyon Script', '"Pinyon Script"', 'pinyon-script'],
+    ['parisienne', 'Parisienne', 'Parisienne', 'parisienne'],
+    ['italianno', 'Italianno', 'Italianno', 'italianno'],
+    ['sacramento', 'Sacramento', 'Sacramento', 'sacramento'],
+    ['petitformal', 'Petit Formal Script', '"Petit Formal Script"', 'petit-formal-script'],
+    ['saintdelafield', 'Mrs Saint Delafield', '"Mrs Saint Delafield"', 'mrs-saint-delafield'],
+    ['ballet', 'Ballet', 'Ballet', 'ballet'],
+    ['windsong', 'WindSong', 'WindSong', 'windsong'],
+    ['gilda', 'Gilda Display', '"Gilda Display"', 'gilda-display'],
+    ['marcellus', 'Marcellus', 'Marcellus', 'marcellus'],
+    ['josefin', 'Josefin Sans', '"Josefin Sans"', 'josefin-sans'],
+    ['montserrat', 'Montserrat', 'Montserrat', 'montserrat'],
+  ],
+};
+const fontChoices = [['', ['시안 기본']], ...Object.entries(fontShelves).flatMap(([shelf, list]) =>
+  list.map(([id, name, family, file]) => [id, [name, family, file, shelf]]))];
 const inkNames = { ink: '본문 글씨', accent: '제목·강조' };
 // Colour themes an edition can switch to as a whole. Each sets its page, wording and accent, plus what that
 // edition also needs: a deeper accent, the band behind the story, or a dark colour with the light wording on it.
@@ -59,9 +128,11 @@ const colorThemes = {
   ],
 };
 const themeNames = new Map(Object.values(colorThemes).flat().map(([id, name]) => [id, name]));
-// The looks the gallery's 더보기 button can take. The first is what a draft shows until one is picked;
-// a pick is kept even when it is that first one, so the text sent says it was chosen.
+// The looks the gallery's 더보기 button can take, and the one every draft shows until another is picked
+// (as chosen for all of them; invitation.js draws it first). A pick is kept even when it is that one,
+// so the text sent says it was chosen.
 const galleryButtons = [['01', '글자만'], ['02', '짧은 밑줄'], ['03', '작은 꺾쇠'], ['07', '작은 테두리']];
+const usualGalleryButton = '03';
 const galleryButtonNames = new Map(galleryButtons.map(([id, name]) => [id, `${id} ${name}`]));
 // How fast the gallery opens and folds, and how it moves: each with its name, a word on it, and what it is in CSS.
 // The ones marked 기본 are what the page does until another is picked; as with the button, a pick is kept even then.
@@ -75,8 +146,27 @@ const galleryEases = [
   ['spring', '통통 튀게', 'spring', 'linear(0, 0.028, 0.102, 0.207, 0.329, 0.458, 0.586, 0.705, 0.812, 0.903, 0.978, 1.036, 1.078, 1.106, 1.121, 1.126, 1.123, 1.115, 1.102, 1.086, 1.07, 1.054, 1.039, 1.025, 1.013, 1.004, 0.996, 0.991, 0.987, 0.985, 0.984, 0.984, 0.985, 0.987, 0.989, 0.991, 0.993, 0.995, 0.997, 0.998, 1)'],
 ];
 const gallerySpeedNames = new Map(gallerySpeeds.map(([id, name]) => [id, name]));
+// Every draft's photos run down two columns at their own pace, until the couple lays them out in rows instead:
+// saved as how many photos each row holds, from the top.
+const rowSizes = [2, 3];
+const galleryRowsName = rows => rows.map((size, index) => `${index + 1}행 ${size}장`).join(', ');
 const galleryEaseNames = new Map(galleryEases.map(([id, name, note]) => [id, `${note.split(' · ')[0]} (${name})`]));
-const loadEdits = name => ({ text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', gallerySpeed: '', galleryEase: '', sizes: {}, colors: {}, backgrounds: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) });
+// Cover lettering moves sent back and now written into the drafts. An edit mode still holding one lets it go,
+// so the lettering is not moved twice.
+const appliedMoves = {
+  original: { 'BUMJOO&MIHYUN': [0, -10.2], 'Brisbane, Australia': [0, 10.5], '2027.03.27 SAT': [0, 13.9] },
+};
+// The share button's move is saved under its wording, in pixels rather than a share of the cover's width.
+const shareButtonKey = '공유하기';
+// The gallery's button is saved under a name of its own, as its words change between 더보기 and 접기; it moves by pixels too.
+const galleryButtonKey = '더보기 버튼';
+function loadEdits(name) {
+  const saved = { text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', gallerySpeed: '', galleryEase: '', galleryRows: [], sizes: {}, fonts: {}, colors: {}, backgrounds: {}, parts: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) };
+  for (const [key, move] of Object.entries(appliedMoves[name] || {})) {
+    if (String(saved.moves[key]) === String(move)) delete saved.moves[key];
+  }
+  return saved;
+}
 
 // A saved photo order is kept only while it differs from the gallery's own.
 function changeList(saved, pictures, fontName) {
@@ -85,20 +175,27 @@ function changeList(saved, pictures, fontName) {
   const sizes = Object.keys(saved.sizes).length;
   if (wording) list.push(`문구 ${wording}곳`);
   if (sizes) list.push(`글자 크기 ${sizes}곳`);
+  const fonts = Object.keys(saved.fonts).length;
+  if (fonts) list.push(`폰트 ${fonts}곳`);
   const colors = Object.keys(saved.colors).length;
   const backgrounds = Object.keys(saved.backgrounds).length;
   if (colors) list.push(`글자색 ${colors}곳`);
   if (backgrounds) list.push(`배경색 ${backgrounds}곳`);
+  const parts = Object.values(saved.parts).flat().filter(part => part.font || part.size || part.color || part.background).length; // a note's own small letters are no change
+  if (parts) list.push(`글자 일부 꾸밈 ${parts}곳`);
   const inks = Object.keys(saved.inks).map(name => inkNames[name]);
   const papers = Object.keys(saved.papers).length;
   if (inks.length) list.push(`전체 글자색: ${inks.join(', ')}`);
   if (papers) list.push(`구간 배경색 ${papers}곳`);
   if (saved.scheme) list.push(`테마: ${themeNames.get(saved.scheme)}`);
-  if (saved.titleFont) list.push(`제목 글꼴: ${fontName(saved.titleFont)}`);
-  if (saved.bodyFont) list.push(`본문 글꼴: ${fontName(saved.bodyFont)}`);
-  const moves = Object.keys(saved.moves).length;
-  if (moves) list.push(`표지 글씨 위치 ${moves}곳`);
+  if (saved.titleFont) list.push(`제목 폰트: ${fontName(saved.titleFont)}`);
+  if (saved.bodyFont) list.push(`본문 폰트: ${fontName(saved.bodyFont)}`);
+  const lettering = Object.keys(saved.moves).filter(key => key !== shareButtonKey && key !== galleryButtonKey).length;
+  if (lettering) list.push(`표지 글씨 위치 ${lettering}곳`);
+  if (shareButtonKey in saved.moves) list.push('공유하기 버튼 위치');
+  if (galleryButtonKey in saved.moves) list.push('갤러리 더보기 버튼 위치');
   if (saved.photos.length) list.push('사진 순서');
+  if (saved.galleryRows.length) list.push(`갤러리 사진 배치: ${galleryRowsName(saved.galleryRows)}`);
   if (galleryButtonNames.has(saved.galleryButton)) list.push(`갤러리 버튼: ${galleryButtonNames.get(saved.galleryButton)}`);
   const motion = [gallerySpeedNames.get(saved.gallerySpeed), galleryEaseNames.get(saved.galleryEase)].filter(Boolean);
   if (motion.length) list.push(`갤러리 펼침: ${motion.join(', ')}`);
@@ -132,9 +229,19 @@ async function gatherEdits(open = {}) {
     scheme: themeNames.get(saved.scheme) || '시안 기본',
     titleFont: fontName(saved.titleFont), bodyFont: fontName(saved.bodyFont),
     sizes: Object.fromEntries(Object.entries(saved.sizes).map(([key, size]) => [key, size + '%'])),
-    colors: saved.colors, backgrounds: saved.backgrounds, inks: saved.inks, papers: saved.papers,
-    moves: Object.fromEntries(Object.entries(saved.moves).map(([key, [x, y]]) => [key, `translate: ${x}cqw ${y}cqw`])),
+    fonts: Object.fromEntries(Object.entries(saved.fonts).map(([key, id]) => [key, fontName(id)])),
+    colors: saved.colors, backgrounds: saved.backgrounds,
+    // Letters given a look of their own: the wording they are in, the letters, which time they appear if more than once.
+    parts: Object.fromEntries(Object.entries(saved.parts).map(([key, list]) => [key, list.map(({ font, size, ...part }) => ({
+      ...part, ...(font && { font: fontName(font) }), ...(size && { size: size + '%' }),
+    }))])),
+    inks: saved.inks, papers: saved.papers,
+    moves: Object.fromEntries(Object.entries(saved.moves).map(([key, [x, y]]) => {
+      const unit = key === shareButtonKey || key === galleryButtonKey ? 'px' : 'cqw';
+      return [key, `translate: ${x}${unit} ${y}${unit}`];
+    })),
     photos: saved.photos,
+    galleryRows: galleryRowsName(saved.galleryRows) || '시안 기본 (두 줄로 엇갈려 쌓기)',
     galleryButton: galleryButtonNames.get(saved.galleryButton) || '시안 기본',
     gallerySpeed: gallerySpeedNames.get(saved.gallerySpeed) || '시안 기본',
     galleryEase: galleryEaseNames.get(saved.galleryEase) || '시안 기본',
@@ -146,7 +253,8 @@ async function gatherEdits(open = {}) {
     text: drafts.length ? `[청첩장 고친 내용 · ${report.map(draft => draft.edition).join(' · ')}]\n${JSON.stringify(report, null, 2)}` : '',
     files: [
       drafts.some(draft => draft.pictures.length) && '바꾼 사진',
-      drafts.some(({ saved }) => [saved.titleFont, saved.bodyFont].some(id => id.startsWith('upload-'))) && '직접 넣은 글꼴 파일',
+      drafts.some(({ saved }) => [saved.titleFont, saved.bodyFont, ...Object.values(saved.fonts), ...Object.values(saved.parts).flat().map(part => part.font || '')]
+        .some(id => id.startsWith('upload-'))) && '직접 넣은 폰트 파일',
     ].filter(Boolean).join('과 '),
   };
 }

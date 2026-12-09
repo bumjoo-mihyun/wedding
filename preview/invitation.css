@@ -69,22 +69,39 @@ h1, h2, p, figure, ol { margin: 0; }
 /* The lettering lifted off the photo, laid back where it was so it can be moved and resized. */
 .moon-cover .moon-words { position: absolute; left: 6.78%; top: 6.51%; width: 86.44%; height: auto; }
 .moon-names {
-  position: absolute; top: 91.85%; left: 0; width: 100%; height: 3.065%; /* moved below the date and place in edit mode */
+  position: absolute; top: calc(91.85% - 10.2cqw); left: 0; width: 100%; height: 3.065%; /* moved above the date and place in edit mode */
   display: grid; grid-template-columns: 42.4% 14.93% 42.67%; align-items: center;
   font: 400 20px/1 "Gamja Flower", var(--sans); letter-spacing: 1px;
 }
 .moon-names span:first-child { text-align: right; }
 .moon-names i { font: normal 600 20px/1 var(--serif); text-align: center; }
 .moon-date, .moon-place { position: absolute; width: 100%; text-align: center; font-size: 16px; line-height: 20px; }
-.moon-date { top: 83.2%; }
-.moon-place { top: 87.33%; }
+/* Both moved lower in edit mode, below the names. */
+.moon-date { top: calc(83.2% + 13.9cqw); }
+.moon-place { top: calc(87.33% + 10.5cqw); }
+/* The opening over the whole screen, timed as in the invitation the couple pointed to: each letter fades in over
+   a third of a second, an eighteenth of a second after the one before, and at 1.9s the veil lifts over 0.6s. */
 .opening {
-  position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; display: grid; place-items: center;
-  border: 0; padding: 0; background: #fff5f0; color: #b76e79; font: 400 69px/1.3 var(--script);
-  animation: lift-veil .6s ease-in-out 2.4s forwards;
+  position: fixed; z-index: 9; inset: 0; width: 100%; height: 100%; display: grid; place-items: center;
+  border: 0; padding: 0; background: var(--paper); color: var(--accent); font: 400 69px/1.3 var(--script);
+  animation: lift-veil .6s ease-in-out 1.9s forwards;
 }
+/* Each opening wears its own cover's colours, so the veil lifts onto the same colours: the moonlit sky's purple
+   running into its pink, the camellia card, the postcard, the forest's dark green and the film's dark brown.
+   A theme picked in edit mode colours it as it colours that cover. */
+.original .opening { background: linear-gradient(#39344b, #5e5068 35%, #8a7086 60%, #b38d9b); color: #fff; }
+.camellia .opening { background: #f9f3e6; color: #7b4946; }
+.postcard .opening { background: #e9f0ed; color: #284d5b; }
+.forest .opening { background: #23392e; color: #fff9e8; }
+.film .opening { background: #2a201d; color: #f6e5d0; }
+.camellia[data-scheme] .opening { background: var(--paper); color: var(--accent); }
+.postcard[data-scheme] .opening { background: var(--band); color: var(--ink); }
+.forest[data-scheme] .opening { background: var(--dark); color: var(--glow); }
+.film[data-scheme] .opening { background: color-mix(in srgb, var(--dark), #000 20%); color: var(--glow); }
 .opening-words > span { display: block; }
-.opening-words i { display: inline-block; font-style: normal; animation: ink-in .54s ease-out both; animation-delay: calc(var(--order) * .0615s); }
+.opening-words i { display: inline-block; font-style: normal; animation: ink-in .333s ease-out both; animation-delay: calc(var(--order) * .0556s); }
+/* Until it is gone, the page behind does not scroll; the scroll bar's room is kept so nothing shifts after. */
+html:has(> body > .opening) { overflow: hidden; scrollbar-gutter: stable; }
 @keyframes lift-veil { to { opacity: 0; visibility: hidden; } }
 @keyframes ink-in { from { opacity: 0; } to { opacity: 1; } }
 
@@ -151,7 +168,7 @@ h1, h2, p, figure, ol { margin: 0; }
 }
 .negative::before { left: -3.4cqw; }
 .negative::after { right: -3.4cqw; }
-.negative p { position: absolute; top: 6%; left: 7%; font: italic 13cqw/.84 Georgia, serif; letter-spacing: -.065em; color: #fff3de; text-shadow: 0 1px 6px #30221950; }
+.negative p { position: absolute; top: calc(6% - .7cqw); left: calc(7% - 3.5cqw); /* moved in edit mode */ font: italic 13cqw/.84 Georgia, serif; letter-spacing: -.065em; color: #fff3de; text-shadow: 0 1px 6px #30221950; }
 .negative p i { display: inline-block; margin-left: 4cqw; font: 1.27em/.84 var(--script); }
 .film-cover h1 { position: absolute; bottom: 4.3%; width: 100%; text-align: center; font: 400 9.8cqw/1 var(--script); }
 .film-cover h1 i { font: italic .67em Georgia, serif; color: #daad88; }
@@ -244,6 +261,7 @@ body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .waypoint.reached { background: var(--trail-color); }
 .milestone time { font-size: 13px; }
 .milestone p { margin-top: 7px; font-size: 17px; }
+.milestone small { font-size: .75em; }
 .original .timeline li { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; padding: 16px 0; }
 .keepsake { aspect-ratio: 1; padding: 7.14%; background: #fff; box-shadow: 0 1px 6px #0002; transform: rotate(-2deg); }
 .keepsake img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -295,6 +313,10 @@ body.forest .timeline li:nth-child(even) { justify-items: end; padding-inline: 0
   --gap: 5px; --row-gap: var(--gap);
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1px; column-gap: var(--gap);
 }
+/* Laid out in rows instead (edit mode chooses 2 or 3 for each), the photos in a row share one height and
+   invitation.js gives each a share of the row's width as wide as its shape. */
+.photographs.in-rows { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; row-gap: var(--row-gap); }
+.in-rows .photo { flex: none; }
 .photo { width: 100%; border: 0; padding: 0; display: block; overflow: hidden; align-self: start; background: var(--light); }
 .photo img { width: 100%; height: auto; display: block; }
 body:not(.original) .photographs { --gap: 8px; margin-inline: 18px; }
@@ -374,32 +396,31 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 @media screen and (prefers-reduced-motion: no-preference) {
   .unveiled.photo-ready .moon-photo { transform-origin: 50% 72%; animation: moon-settle 1.2s ease-out; }
   .unveiled.photo-ready .moon-words { transform-origin: 50% 298%; animation: moon-settle 1.2s ease-out; } /* the photo's own centre */
-  .unveiled .moon-names, .unveiled .moon-date, .unveiled .moon-place,
-  .camellia-cover h1, .garden-date, .address-lines, .film-cover h1 {
+  /* Each cover's own entrance starts as the opening lifts. */
+  .unveiled :is(.moon-names, .moon-date, .moon-place, .garden-date, .address-lines), .unveiled:is(.camellia-cover, .film-cover) h1 {
     animation: letter-rise .65s ease-out .12s backwards;
   }
 
-  .photo-ready .arch::after {
+  .unveiled.photo-ready .arch::after {
     content: ""; position: absolute; inset: -1px; pointer-events: none;
     background: #f9f3e6; animation: open-letter .95s cubic-bezier(.4, 0, .18, 1) both;
   }
-  .photo-ready .sea-print { animation: set-postcard .8s cubic-bezier(.2, .7, .2, 1); }
-  .postmark { animation: ink-stamp .42s ease-out .42s backwards; }
-  .photo-ready .negative img { animation: film-exposure 1.2s ease-out; }
-  .negative p { animation: letter-rise .72s ease-out .32s backwards; }
-  .forest-cover.photo-ready .forest-heading { animation: letter-rise .9s ease-out; }
+  .unveiled.photo-ready .sea-print { animation: set-postcard .8s cubic-bezier(.2, .7, .2, 1); }
+  .unveiled .postmark { animation: ink-stamp .42s ease-out .42s backwards; }
+  .unveiled.photo-ready .negative img { animation: film-exposure 1.2s ease-out; }
+  .unveiled .negative p { animation: letter-rise .72s ease-out .32s backwards; }
+  .forest-cover.unveiled.photo-ready .forest-heading { animation: letter-rise .9s ease-out; }
   .waypoint { transition: background-color .22s ease-out; }
-  .awaiting:not(:focus-within) { opacity: 0; translate: 0 15px; }
-  .arrived { transition: opacity .7s ease-out, translate .7s cubic-bezier(.19,.68,.22,1); }
+  /* Each part of the letter rises 60px into place and fades in over 0.9s, easing out (see reading.js). */
+  .awaiting:not(:focus-within) { opacity: 0; translate: 0 60px; }
+  .arrived { transition: opacity .9s cubic-bezier(.25, 1, .5, 1), translate .9s cubic-bezier(.25, 1, .5, 1); }
+  /* The share button at the end fades in, in the same time and easing, without moving (see reading.js). */
+  .share-invite.unseen:not(:focus-within) { opacity: 0; }
+  .share-invite.seen { transition: opacity .9s cubic-bezier(.25, 1, .5, 1); }
   /* Edit mode can try another speed and motion through these two. */
   .photo-fold:is(.unfolding, .refolding) {
     transition: height var(--unfold-time, .4s) var(--unfold-ease, cubic-bezier(.3,.6,.2,1)), --fade var(--unfold-time, .4s) ease-out;
   }
-  .photo.arrived:nth-child(even) { transition-delay: .06s; }
-  .postcard .photo.awaiting { rotate: -3deg; }
-  .postcard .photo.arrived { transition-property: opacity, translate, rotate; }
-  .film .photo.awaiting { translate: 0; clip-path: inset(0 36% 0 0); }
-  .film .photo.arrived { clip-path: inset(0); transition: opacity .65s ease-out, clip-path .65s cubic-bezier(.2,.7,.2,1); }
   .date-ring.awaiting { opacity: 1; translate: none; }
   .date-ring.awaiting path { stroke-dashoffset: 1; }
   .date-ring.arrived path { transition: stroke-dashoffset .9s ease-out; }
@@ -436,18 +457,33 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 /* Edit mode (?edit) */
 .editing [data-edit] { outline: 1px dashed currentColor; outline-offset: 3px; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: text; }
 .editing [data-edit].edit-chosen { outline: 2px solid currentColor; }
+.editing .days-left { -webkit-user-select: none; user-select: none; cursor: pointer; } /* chosen with a tap, not typed into */
+.editing .days-left:not(.edit-chosen) { outline: none; } /* marked with its sentence until chosen on its own */
+/* The share button can be carried, so it is marked as a whole too, around its picture and its wording. */
+.editing .share-invite { outline: 1px dashed currentColor; outline-offset: 8px; }
+.editing .share-invite.edit-chosen { outline: 2px solid currentColor; }
+.edit-preview .share-invite { outline: none; }
 .editing .photo { cursor: grab; }
 .editing .photo.edit-chosen { outline: 3px solid #fff; outline-offset: -3px; box-shadow: 0 0 0 3px #2f2a26; }
 .photo.dragging { opacity: .6; outline: 3px solid var(--accent); outline-offset: -3px; cursor: grabbing; }
 /* Each gallery photo shows its place in the order while editing. */
 .editing .photographs { counter-reset: photo; }
-/* Every photo stays in view while the order is being changed, with the gallery button below them, marked like the
-   wording as something to change: tapping it opens its choices. While those are open, the gallery is shown folded
-   with its button, as guests first see it, and does not open. */
-.editing:not(.edit-preview, .edit-choosing-button) .photo-fold.folded { height: auto; overflow: visible; mask-image: none; }
+/* While editing, every photo stays in view (edit.js opens the gallery), with the gallery button below them, now 접기,
+   marked like the wording as something to move. While the gallery's choices are open, it is shown folded with its
+   button, as guests first see it, and does not open; while the rows are chosen, it is shown open. */
 .editing:not(.edit-preview, .edit-choosing-button) .gallery .more-photos { outline: 1px dashed currentColor; outline-offset: 3px; }
+.editing:not(.edit-preview, .edit-choosing-button) .gallery .more-photos.edit-chosen { outline: 2px solid currentColor; }
 .edit-choosing-button .gallery :is(.photo-fold, .more-photos) { pointer-events: none; }
 .edit-choosing-button .edit-order-hint { display: none; }
+/* A gear at the right of the hint above the photos opens the gallery's choices; it is not needed while they are open. */
+.editing .photo-fold { position: relative; }
+.gallery-settings {
+  position: absolute; z-index: 1; top: -6px; right: 12px;
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: #2f2a26d9; color: #f6f1e8; box-shadow: 0 2px 8px #0000002e; cursor: pointer;
+}
+.gallery-settings svg { width: 22px; height: 22px; }
+.edit-preview .gallery-settings, .edit-choosing-button .gallery-settings { display: none; }
 .editing .photographs .photo { position: relative; counter-increment: photo; }
 .editing .photographs .photo::after {
   content: counter(photo); position: absolute; top: 6px; left: 6px;
@@ -497,7 +533,8 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-chip i { width: 14px; height: 14px; border: 1px solid #ffffff66; border-radius: 50%; }
 .edit-panel .edit-chip[aria-pressed="true"] { border-color: #f6f1e8; background: #f6f1e8; color: #2f2a26; font-weight: 600; }
 .edit-chip[aria-pressed="true"] i { border-color: #2f2a2666; }
-.edit-font-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: min(36vh, 290px); overflow-y: auto; overscroll-behavior: contain; }
+/* Rows as tall as their choices: left to themselves, they would squeeze into the list's height and spill over. */
+.edit-font-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 6px; max-height: min(36vh, 290px); overflow-y: auto; overscroll-behavior: contain; }
 .edit-panel .edit-font { min-height: 66px; padding: 8px 10px; place-items: center start; align-content: center; gap: 2px; text-align: left; }
 .edit-font small { font: 11px/1.3 var(--sans); color: #d9cfc2; }
 .edit-font span { font-size: 20px; line-height: 1.25; }
@@ -505,6 +542,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-panel .edit-font[aria-pressed="true"] { border-color: #f6f1e8; background: #f6f1e8; color: #2f2a26; }
 .edit-font[aria-pressed="true"] small { color: #6b6158; }
 .edit-font:focus-within { outline: 2px solid #f6f1e8; outline-offset: 2px; }
+.edit-font-shelf { grid-column: 1 / -1; margin: 10px 2px 0; font: 600 12px/1.4 var(--sans); color: #d9cfc2; }
 /* Each theme is shown in its own colours: its page, its title colour and its wording. */
 .edit-scheme-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: min(36vh, 290px); overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
 .edit-panel .edit-scheme { min-height: 66px; padding: 8px 10px; place-items: center start; align-content: center; gap: 2px; border: 0; text-align: left; }
@@ -522,10 +560,18 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-motion > small { font-size: 12px; color: #d9cfc2; }
 .edit-motion-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .edit-motion-choices[data-motion="ease"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.edit-row-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .edit-panel .edit-motion-choices button { min-height: 48px; padding: 4px 6px; align-content: center; gap: 1px; line-height: 1.25; }
 .edit-motion-choices button small { font-size: 11px; color: #d9cfc2; }
 .edit-panel .edit-motion-choices [aria-pressed="true"] { border-color: #f6f1e8; background: #f6f1e8; color: #2f2a26; font-weight: 600; }
 .edit-motion-choices [aria-pressed="true"] small { color: #6b6158; font-weight: 400; }
+/* A line for each row of photos, from the top, with how many photos it holds. */
+.edit-arrange { display: grid; gap: 12px; }
+.edit-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.edit-row { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 6px; }
+.edit-row span { min-width: 30px; font-size: 13px; color: #d9cfc2; }
+.edit-panel .edit-row button { min-height: 38px; padding: 0 6px; }
+.edit-panel .edit-row [aria-pressed="true"] { border-color: #f6f1e8; background: #f6f1e8; color: #2f2a26; font-weight: 600; }
 .edit-panel .edit-item { min-height: 52px; padding: 8px 12px; place-items: center start; align-content: center; gap: 2px; text-align: left; }
 .edit-item small { font-size: 12px; color: #d9cfc2; }
 .edit-panel .edit-danger { border-color: #ffb8a866; color: #ffb8a8; }
@@ -539,6 +585,9 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-panel .edit-swatch[data-value=""] { background: #f6f1e8; }
 .edit-panel .edit-swatch-own { background: conic-gradient(#e85d5d, #e8c35d, #6fbf73, #5db3e8, #8d6be8, #e85dbb, #e85d5d); color: #fff; text-shadow: 0 1px 2px #0009; }
 .edit-panel .edit-swatch[aria-pressed="true"], .edit-panel .edit-swatch-on, .edit-swatch-own:focus-within { outline: 2px solid #f6f1e8; outline-offset: 2px; }
+/* Letters given a look of their own inside a piece of wording stay in its line, whatever the wording's own spans do. */
+.editing span.edit-part { display: inline; font: inherit; }
+::highlight(edit-picked) { text-decoration: underline 3px #e8a33d; }
 .edit-painted { padding: .08em .35em; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .edit-panel .edit-wide { min-height: 48px; }
 
@@ -548,7 +597,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
   border-radius: 22px; background: #2f2a26f2; color: #f6f1e8; font: 14px var(--sans); box-shadow: 0 4px 14px #0000003d;
 }
 .edit-tools > div { display: flex; align-items: center; }
-.edit-tools[data-kind="text"] [data-for="photo"], .edit-tools[data-kind="photo"] [data-for="text"] { display: none; }
+.edit-tools:not([data-kind="text"]) [data-for="text"], .edit-tools:not([data-kind="photo"]) [data-for="photo"], .edit-tools:not([data-kind="place"]) [data-for="place"] { display: none; }
 .edit-tools button { min-width: 48px; height: 38px; padding: 0 12px; border: 0; border-radius: 19px; background: transparent; color: inherit; font: inherit; white-space: nowrap; }
 .edit-tools button:disabled { opacity: .35; cursor: default; }
 /* Cover lettering is dragged by the finger instead of scrolling the page; the rest of the cover still scrolls. */
@@ -559,6 +608,7 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .edit-carrying, .edit-carrying * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
 .editing img[data-edit] { pointer-events: auto; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .edit-tools [data-restore] { margin-left: 2px; border-left: 1px solid #ffffff33; border-radius: 0 19px 19px 0; }
+.edit-tools [data-for="place"] [data-button-look][hidden] + [data-restore] { margin-left: 0; border-left: 0; border-radius: 19px; }
 .edit-tools output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Story picture button */

@@ -2,6 +2,7 @@
 
 const theme = document.body.className;
 // Every draft uses the wording sent back from edit mode. A line break in a name starts a new line.
+// The fourth item, when there is one, follows the name in smaller type; starting with a line break, on a line of its own.
 const storyOnTwoLines = [
   ['2023. 07', '첫 만남\nin 대회장', 'meeting'],
   ['2024. 07', '우리가 된 날', 'dating'],
@@ -9,31 +10,25 @@ const storyOnTwoLines = [
   ['2025. 08', '첫 대회\nin Jeju', 'tournament'],
   ['2027. 03', '1000일,\n그리고 결혼', 'thousand'],
 ];
+const storyWithNotes = [
+  ['2023. 07', '첫 만남', 'meeting', 'in 대회장'],
+  ['2024. 07', '우리가 된 날', 'dating'],
+  ['2025. 01', '첫 여행', 'trip', 'to Sydney'],
+  ['2025. 08', '함께한 첫 대회', 'tournament', 'in Jeju'],
+  ['2027. 03', '1000일,', 'thousand', '그리고 결혼'],
+];
 const story = {
   original: [
-    ['2023. 07', '첫 만남 in 대회장', 'meeting'],
-    ['2024. 07', '우리가 된 날', 'dating'],
-    ['2025. 01', '첫 여행 to Sydney', 'trip'],
-    ['2025. 08', '함께한 첫 대회\nin Jeju', 'tournament'],
-    ['2027. 03', '1000일, 그리고 결혼', 'thousand'],
-  ],
-  postcard: storyOnTwoLines,
-  film: storyOnTwoLines,
-  // The fourth item, when there is one, follows the name in smaller type.
-  camellia: [
     ['2023. 07', '첫 만남', 'meeting', 'in 대회장'],
     ['2024. 07', '우리가 된 날', 'dating'],
     ['2025. 01', '첫 여행', 'trip', 'to Sydney'],
-    ['2025. 08', '함께한 첫 대회', 'tournament', 'in Jeju'],
+    ['2025. 08', '함께한 첫 대회', 'tournament', '\nin Jeju'],
     ['2027. 03', '1000일,', 'thousand', '그리고 결혼'],
   ],
-}[theme] || [
-  ['2023. 07', '첫 만남 in 대회장', 'meeting'],
-  ['2024. 07', '우리가 된 날', 'dating'],
-  ['2025. 01', '첫 여행 to Sydney', 'trip'],
-  ['2025. 08', '함께한 첫 대회 in Jeju', 'tournament'],
-  ['2027. 03', '1000일, 그리고 결혼', 'thousand'],
-];
+  postcard: storyOnTwoLines,
+  film: storyOnTwoLines,
+  camellia: storyWithNotes,
+}[theme] || storyWithNotes;
 const photoDescriptions = {
   ring: '반지 너머로 보이는 바닷가의 프러포즈',
   rackets: '돌담에 나란히 앉아 꽃으로 꾸민 라켓을 든 모습',
@@ -55,9 +50,9 @@ const photos = Array.from(photoOrder, name => [name, photoDescriptions[name]]);
 const titles = {
   original: ['저희, 결혼합니다', '결혼하는 날', '우리의 이야기', '갤러리'],
   camellia: ['저희, 결혼합니다', '결혼하는 날', '우리의 기록', '갤러리'],
-  postcard: ['소중한 분들께', 'Wedding Day', 'Our Memory', 'Gallery'],
+  postcard: ['소중한 분들께', 'Wedding Day', 'Our Chapters', 'Gallery'],
   forest: ['저희, 결혼합니다', '결혼하는 날', '우리가 걸어온 길', '갤러리'],
-  film: ['결혼 소식을 전합니다', 'Wedding Day', 'Our Memory', 'Moments on Film'],
+  film: ['소중한 분들께', 'Wedding Day', 'Our Chapters', 'Moments on Film'],
 };
 const sectionOrder = ['greeting', 'schedule', 'story', 'gallery'];
 const [greetingTitle, dateTitle, storyTitle, galleryTitle] = titles[theme];
@@ -70,25 +65,39 @@ const startPhotoEntrance = () => cover.classList.add('photo-ready');
 if (coverPhoto.complete && coverPhoto.naturalWidth) startPhotoEntrance();
 else coverPhoto.addEventListener('load', startPhotoEntrance, { once: true });
 
-const opening = document.querySelector('.opening');
-if (opening && !reducedMotion.matches) {
-  const words = opening.querySelector('.opening-words');
+// Every draft opens as the invitation the couple pointed to does: "Together, Always" written in letter by letter over
+// the page's colour, then lifted away to show the cover, whose own entrance starts then. A tap skips it.
+// The parts of the letter wait for it too (see reading.js).
+let unveil;
+const coverUnveiled = new Promise(resolve => {
+  unveil = () => {
+    cover.classList.add('unveiled');
+    resolve();
+  };
+});
+if (reducedMotion.matches) unveil();
+else {
+  const opening = document.createElement('button');
+  opening.type = 'button';
+  opening.className = 'opening';
+  opening.setAttribute('aria-label', '오프닝 건너뛰기');
   let order = 0;
-  words.innerHTML = ['Together,', 'Always'].map(word =>
+  opening.innerHTML = '<span class="opening-words" lang="en">' + ['Together,', 'Always'].map(word =>
     '<span>' + Array.from(word, char =>
       '<i style="--order:' + order++ + '">' + char + '</i>'
     ).join('') + '</span>'
-  ).join('');
-  opening.hidden = false;
-  const unveil = () => cover.classList.add('unveiled');
+  ).join('') + '</span>';
+  document.body.append(opening);
+  // The page behind stays still until the opening is gone (the stylesheet stops the rest of the scrolling).
+  opening.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
   opening.addEventListener('animationstart', event => {
     if (event.animationName === 'lift-veil') unveil();
   });
   const hideOpening = () => {
     unveil();
-    opening.hidden = true;
+    opening.remove();
   };
-  const openingTimer = window.setTimeout(hideOpening, 3000);
+  const openingTimer = window.setTimeout(hideOpening, 2500);
   opening.addEventListener('click', () => {
     clearTimeout(openingTimer);
     hideOpening();
@@ -147,8 +156,8 @@ const sections = {
       ${story.map(([date, name, image, note]) => `
         <li>
           <span class="waypoint" aria-hidden="true"></span>
-          <div class="keepsake"><img src="../assets/story-${image}.webp" alt="${note ? name + ' ' + note : name.replaceAll('\n', ' ')} 기념사진" loading="lazy"></div>
-          <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p>${name.replaceAll('\n', '<br>')}${note ? ` <small>${note}</small>` : ''}</p></div>
+          <div class="keepsake"><img src="../assets/story-${image}.webp" alt="${[name, note].filter(Boolean).join(' ').replace(/\s+/g, ' ')} 기념사진" loading="lazy"></div>
+          <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p>${name.replaceAll('\n', '<br>')}${note ? `${note.startsWith('\n') ? '<br>' : ' '}<small>${note.trim()}</small>` : ''}</p></div>
         </li>`).join('')}
       </ol>
     </div>
@@ -161,7 +170,7 @@ const sections = {
           <img src="../assets/thumb-${photo}.webp" width="520" height="${thumbHeights[photo]}" alt="${description}" loading="lazy" decoding="async">
         </button>`).join('')}
     </div></div>
-    <button type="button" class="more-photos" aria-expanded="false" hidden>더보기</button>
+    <button type="button" class="more-photos" data-look="03" aria-expanded="false" hidden>더보기</button>
   </section>`,
 };
 document.querySelector('#letter').innerHTML = sectionOrder.map(name => sections[name]).join('') + `
@@ -202,7 +211,8 @@ function updateCountdown() {
   const seconds = Math.floor(remaining / 1000);
   const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
   values.forEach((value, i) => { digits[i].textContent = String(value).padStart(2, '0'); });
-  daysLeft.textContent = Math.ceil(remaining / dayLength);
+  const days = String(Math.ceil(remaining / dayLength));
+  if (daysLeft.textContent !== days) daysLeft.textContent = days; // left alone between days, as it sits in wording being typed
 }
 updateCountdown();
 if (Date.now() < weddingDay + dayLength) {
@@ -217,17 +227,50 @@ const photoFold = document.querySelector('.photo-fold');
 const photographs = photoFold.firstElementChild;
 const morePhotos = document.querySelector('.more-photos');
 let photosOpen = false;
+// Edit mode can lay the photos out in rows instead, saying how many each row holds from the top (2 when it does
+// not say). The photos in a row share one height and keep their shapes, so a wider one takes more of the row;
+// a last row with room to spare keeps its photos as tall as a full one would be, in the middle.
+let photoRows = [];
 function fitPhotos() {
-  const rowGap = parseFloat(getComputedStyle(photographs).getPropertyValue('--row-gap'));
-  for (const photo of photographs.children) photo.style.gridRowEnd = `span ${Math.ceil(photo.offsetHeight + rowGap)}`;
-  const column = photographs.firstElementChild.offsetWidth;
-  const fold = column * 3.2;
+  const look = getComputedStyle(photographs);
+  const rowGap = parseFloat(look.getPropertyValue('--row-gap'));
+  const gap = parseFloat(look.columnGap);
+  photographs.classList.toggle('in-rows', photoRows.length > 0);
+  if (photoRows.length) fitRows(gap);
+  else {
+    for (const photo of photographs.children) {
+      photo.style.width = '';
+      photo.style.gridRowEnd = `span ${Math.ceil(photo.offsetHeight + rowGap)}`;
+    }
+  }
+  const column = (photographs.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight) - gap) / 2;
+  // Laid out in rows, it stops at two of them and a peek at the third, whatever their heights; with no third, it does not fold.
+  const third = photoRows.length && photographs.children[(photoRows[0] || 2) + (photoRows[1] || 2)];
+  const fold = third ? third.getBoundingClientRect().top - photographs.getBoundingClientRect().top + column * .2 : column * 3.2;
   photoFold.style.setProperty('--column', column + 'px');
   photoFold.style.setProperty('--fold', fold + 'px');
   if (photoFold.matches('.unfolding, .refolding')) return;
-  const folds = photographs.offsetHeight > fold + column * .6;
+  const folds = photoRows.length ? Boolean(third) : photographs.offsetHeight > fold + column * .6;
   photoFold.classList.toggle('folded', folds && !photosOpen);
   morePhotos.hidden = !folds;
+}
+// Each photo's width is a share of the row's, less its part of the gaps and its own frame, which the photos in
+// a row share by their shapes; a hair less, so a full row never spills onto the next line.
+function fitRows(gap) {
+  const photos = [...photographs.children];
+  const box = getComputedStyle(photos[0]);
+  const frame = ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight'].reduce((sum, side) => sum + parseFloat(box[side]), 0);
+  for (let start = 0, row = 0; start < photos.length; row++) {
+    const room = photoRows[row] || 2;
+    const inRow = photos.slice(start, start += room);
+    const shapes = inRow.map(({ firstElementChild: picture }) => picture.getAttribute('width') / picture.getAttribute('height'));
+    const across = shapes.reduce((sum, shape) => sum + shape) * room / shapes.length;
+    const besides = gap * (room - 1) + frame * room;
+    inRow.forEach((photo, index) => {
+      const share = shapes[index] / across;
+      photo.style.width = `calc(${share * 100}% + ${frame - besides * share - .1}px)`;
+    });
+  }
 }
 new ResizeObserver(fitPhotos).observe(photographs.firstElementChild);
 function markPhotos(open) {
@@ -246,11 +289,10 @@ photoFold.addEventListener('transitionend', settlePhotos);
 // its full or folded height and back. Pressed again while still moving, it turns back from wherever it has got to.
 function showAllPhotos(open) {
   const moving = photoFold.classList.contains('unfolding');
-  const buttonTop = morePhotos.getBoundingClientRect().top;
+  const pageTop = scrollY;
+  const foldFrom = photoFold.getBoundingClientRect().height;
   markPhotos(open);
   if (open) {
-    // The photos under the fold are simply uncovered as it opens, rather than fading in on their own.
-    for (const photo of photographs.querySelectorAll('.awaiting')) photo.classList.remove('awaiting');
     photoFold.style.height = photographs.offsetHeight + 'px';
   } else {
     if (!moving) {
@@ -264,16 +306,18 @@ function showAllPhotos(open) {
   if (reducedMotion.matches) settlePhotos();
   if (open) return;
   // Folding shortens the page above the button, so the page follows it and the button stays under the finger.
+  // Each frame sets where the page should be by how far the gallery has shrunk; measuring the button instead
+  // reads a scroll position on iPhone that is a frame or two old, and correcting it again shakes the page.
   const follow = () => {
-    scrollBy({ top: morePhotos.getBoundingClientRect().top - buttonTop, behavior: 'instant' });
+    scrollTo({ top: pageTop - (foldFrom - photoFold.getBoundingClientRect().height), behavior: 'instant' });
     if (photoFold.classList.contains('refolding')) requestAnimationFrame(follow);
   };
   requestAnimationFrame(follow);
 }
 morePhotos.addEventListener('click', () => showAllPhotos(!photosOpen));
-// Edit mode folds the gallery straight back, to show it as a guest first sees it.
-function foldPhotosAtOnce() {
-  markPhotos(false);
+// Edit mode sets the gallery straight to folded, to show it as a guest first sees it, or to open while editing.
+function foldPhotosAtOnce(open = false) {
+  markPhotos(open);
   photoFold.classList.remove('unfolding', 'refolding');
   photoFold.style.height = '';
   fitPhotos();
@@ -293,19 +337,52 @@ let gallery;
 let dragStart;
 
 function startDrag(swiper, event) {
-  dragStart = { x: (event.changedTouches?.[0] || event).clientX, time: event.timeStamp, index: swiper.realIndex };
+  const x = (event.changedTouches?.[0] || event).clientX;
+  dragStart = { x, time: event.timeStamp, index: swiper.realIndex, path: [[event.timeStamp, x]] };
+}
+
+function followDrag(swiper, event) {
+  dragStart?.path.push([event.timeStamp, (event.changedTouches?.[0] || event).clientX]);
 }
 
 function finishDrag(swiper, event) {
   if (!dragStart || !swiper.swipeDirection || event.type.endsWith('cancel')) return;
-  const distance = (event.changedTouches?.[0] || event).clientX - dragStart.x;
+  const x = (event.changedTouches?.[0] || event).clientX;
+  const distance = x - dragStart.x;
   const quick = event.timeStamp - dragStart.time < 300;
+  // How fast the finger was going as it let go, in px a second; one that stopped before lifting was not.
+  const [since, from] = dragStart.path.find(([time]) => event.timeStamp - time < 100) || [event.timeStamp, x];
+  const speed = event.timeStamp - since > 10 ? (x - from) / (event.timeStamp - since) * 1000 : 0;
   const startIndex = dragStart.index;
   dragStart = undefined;
-  if (Math.abs(distance) < (quick ? 24 : swiper.width * .4)) return;
+  // As on iPhone, where the photo would coast to decides: a flick carries it over, a pull back keeps it.
+  const reach = distance + speed * .2;
+  let step = 0;
+  if (quick && Math.abs(distance) >= 24) step = distance < 0 ? 1 : -1;
+  else if (Math.abs(reach) >= swiper.width * .4) step = reach < 0 ? 1 : -1;
   // Advance from the selected photo even when the preceding animation is still moving.
-  const index = (startIndex + (distance < 0 ? 1 : -1) + photos.length) % photos.length;
-  swiper.slideTo(swiper.slides.indexOf(slides[index]));
+  const index = (startIndex + step + photos.length) % photos.length;
+  glide(swiper, swiper.slides.indexOf(slides[index]), speed);
+}
+
+// Let go, the photo carries on at the finger's speed and eases into place like iPhone Photos, measured there
+// as a spring that never swings past its place (it settles at about 9 a second, quicker after a fast flick).
+// The curve is handed to the browser, so it stays smooth while the next photo is being decoded.
+function glide(swiper, index, speed) {
+  const from = swiper.translate;
+  swiper.slideTo(index);
+  const offset = from - swiper.translate;
+  if (reducedMotion.matches || Math.abs(offset) < 1) return;
+  const rate = Math.max(9, -speed / offset);
+  const stops = [];
+  for (let t = 0; t < 1.5; t += 1 / 60) {
+    const left = (offset + (speed + rate * offset) * t) * Math.exp(-rate * t);
+    stops.push(+(1 - left / offset).toFixed(4));
+    if (t > 0 && Math.abs(left) < .5) break;
+  }
+  stops[stops.length - 1] = 1;
+  swiper.setTransition((stops.length - 1) * 1000 / 60);
+  swiper.wrapperEl.style.transitionTimingFunction = `linear(${stops.join(', ')})`;
 }
 
 function showSlide(swiper) {
@@ -349,7 +426,11 @@ document.querySelector('.photographs').addEventListener('click', event => {
     speed: reducedMotion.matches ? 0 : 165,
     mousewheel: { forceToAxis: true },
     a11y: { enabled: false }, // The dialog provides its own labelled controls and live count.
-    on: { init: showSlide, realIndexChange: showSlide, touchStart: startDrag, touchEnd: finishDrag },
+    on: {
+      init: showSlide, realIndexChange: showSlide, touchStart: startDrag, touchMove: followDrag, touchEnd: finishDrag,
+      // The buttons, keys and wheel keep the stylesheet's own short slide.
+      beforeTransitionStart: swiper => { swiper.wrapperEl.style.transitionTimingFunction = ''; },
+    },
   });
 });
 viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());

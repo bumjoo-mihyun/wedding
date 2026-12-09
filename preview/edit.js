@@ -6,7 +6,22 @@ if (new URLSearchParams(location.search).has('edit')) {
   const theme = document.body.className;
   const storageKey = 'wedding-edit:' + theme;
   const state = loadEdits(theme);
-  const save = () => localStorage.setItem(storageKey, JSON.stringify(state));
+  // Each change is remembered, so Ctrl+Z (⌘Z on a Mac) takes it back and Ctrl+Shift+Z or Ctrl+Y brings it again
+  // (see the end). Typing in one piece of wording, or running through the colour picker, counts as one change.
+  const undoSteps = [];
+  const redoSteps = [];
+  let lastSaved;
+  let lastRun;
+  function save(run) {
+    const now = JSON.stringify(state);
+    if (now === lastSaved) return;
+    const continuing = run && lastRun?.name === run && Date.now() - lastRun.at < 1500;
+    if (lastSaved !== undefined && !continuing) undoSteps.push(lastSaved);
+    redoSteps.length = 0;
+    lastRun = run && { name: run, at: Date.now() };
+    lastSaved = now;
+    localStorage.setItem(storageKey, now);
+  }
   const root = document.documentElement;
   const previewing = () => root.classList.contains('edit-preview');
   root.classList.add('editing');
@@ -20,7 +35,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     <div data-mode="main">
       <p class="edit-note" role="status"></p>
       <div class="edit-actions">
-        <button type="button" data-open="style">글꼴·색</button>
+        <button type="button" data-open="style">폰트·색</button>
         <button type="button" data-preview>손님 화면</button>
         <button type="button" data-open="more">더보기</button>
         <button type="button" class="edit-primary" data-open="send">보내기</button>
@@ -30,7 +45,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       <div class="edit-sheet-head">
         <div class="edit-tabs">
           <button type="button" data-style="schemes" hidden>테마</button>
-          <button type="button" data-style="fonts">글꼴</button>
+          <button type="button" data-style="fonts">폰트</button>
           <button type="button" data-style="inks">글자색</button>
           <button type="button" data-style="papers">배경색</button>
         </div>
@@ -44,7 +59,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     </div>
     <div data-mode="more" hidden>
       <div class="edit-sheet-head"><strong>더보기</strong><button type="button" data-open="main">닫기</button></div>
-      <button type="button" class="edit-item" data-open="gallery-button">갤러리 버튼<small>사진 아래 '더보기' 버튼의 모양과 펼치는 움직임을 골라요.</small></button>
+      <button type="button" class="edit-item" data-open="gallery-button">갤러리<small>사진을 행마다 몇 장씩 놓을지, 사진 아래 '더보기' 버튼의 모양과 펼치는 움직임을 골라요.</small></button>
       <button type="button" class="edit-item" data-guide>사용법 다시 보기</button>
       <button type="button" class="edit-item" data-reset>처음부터 다시 하기<small>고친 내용을 모두 지우고 편집을 이어 가요.</small></button>
       <button type="button" class="edit-item edit-danger" data-leave>편집 모드 종료<small>고친 내용을 모두 지우고 원래 청첩장으로 돌아가요.</small></button>
@@ -52,12 +67,20 @@ if (new URLSearchParams(location.search).has('edit')) {
     <div data-mode="gallery-button" hidden>
       <div class="edit-sheet-head">
         <div class="edit-tabs">
+          <button type="button" data-button-tab="arrange">사진 배치</button>
           <button type="button" data-button-tab="looks">버튼 모양</button>
           <button type="button" data-button-tab="motion">펼치는 움직임</button>
         </div>
         <button type="button" class="edit-primary" data-open="main">완료</button>
       </div>
       <div class="edit-looks"></div>
+      <div class="edit-arrange" hidden>
+        <div class="edit-motion-choices edit-row-ways">
+          <button type="button" data-way="stack"><span>엇갈려 쌓기</span><small>시안 기본</small></button>
+          <button type="button" data-way="rows"><span>행마다 정하기</span><small>한 행에 2장 또는 3장</small></button>
+        </div>
+        <div class="edit-rows" hidden></div>
+      </div>
       <div class="edit-motion" hidden>
         <small>속도</small><div class="edit-motion-choices" data-motion="speed"></div>
         <small>움직임</small><div class="edit-motion-choices" data-motion="ease"></div>
@@ -68,12 +91,14 @@ if (new URLSearchParams(location.search).has('edit')) {
     <div data-mode="colors" hidden>
       <div class="edit-sheet-head">
         <div class="edit-tabs">
+          <button type="button" data-paint="fonts">폰트</button>
           <button type="button" data-paint="colors">글자색</button>
           <button type="button" data-paint="backgrounds">배경색</button>
         </div>
         <button type="button" class="edit-primary" data-open="main">완료</button>
       </div>
       <p class="edit-note" data-color-hint></p>
+      <div class="edit-font-list" data-piece-fonts hidden></div>
       <div class="edit-swatches"></div>
     </div>
     <div data-mode="send" hidden>
@@ -97,7 +122,9 @@ if (new URLSearchParams(location.search).has('edit')) {
   new ResizeObserver(makeRoom).observe(panel);
   function open(mode) {
     for (const part of panel.querySelectorAll('[data-mode]')) part.hidden = part.dataset.mode !== mode;
+    const leaving = root.classList.contains('edit-choosing-button') && mode !== 'gallery-button';
     root.classList.toggle('edit-choosing-button', mode === 'gallery-button');
+    if (leaving) foldPhotosAtOnce(true); // every photo in view again, with the button reading 접기
     if (mode === 'style') showStyle();
     if (mode === 'send') prepareSending();
     if (mode === 'colors') showColors();
@@ -136,11 +163,11 @@ if (new URLSearchParams(location.search).has('edit')) {
     showDialog(`
       <h2>이렇게 고쳐요</h2>
       <ol>
-        <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 글자 크기와 색상도 바꿔요. 표지 글씨는 끌어서 바로 자리를 옮기고, 그림 글씨는 두 손가락으로 크기도 바꿔요. 전체 글꼴과 색은 아래 '글꼴·색'에서 한 번에 바꿔요.</span></li>
+        <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 그 글자만 크기, 폰트, 색상을 바꿔요. 몇 글자만 바꾸려면 그 글자들을 선택한 뒤 버튼을 눌러요. 표지 글씨와 공유하기 버튼은 끌어서 바로 자리를 옮기고, 그림 글씨는 두 손가락으로 크기도 바꾸고 색상도 바꿔요. 전체 폰트와 색은 아래 '폰트·색'에서 한 번에 바꿔요.</span></li>
         <li><span><b>사진은 꾹 누른 채 끌어서</b> 순서를 옮겨요. 사진을 누르면 나오는 앞으로 · 뒤로 버튼도 써요. <span data-story></span> 사진은 '사진 바꾸기'로 다른 사진을 넣어요.</span></li>
         <li><span><b>다 고쳤으면 '보내기'</b>에서 '복사하기'를 누르고, 청첩장을 만들어준 분께 보내주세요. 다른 시안에서 고친 내용도 한 번에 복사돼요.</span></li>
       </ol>
-      <p>고친 내용은 이 기기에만 저장되고 손님에게는 보이지 않아요. 편집 모드를 종료하면 고친 내용이 지워져요.</p>
+      <p>고친 내용은 이 기기에만 저장되고 손님에게는 보이지 않아요. 잘못 고쳤으면 Ctrl+Z(맥은 ⌘Z)로 되돌려요. 편집 모드를 종료하면 고친 내용이 지워져요.</p>
       <form method="dialog"><button value="yes" class="edit-dialog-ok">시작하기</button></form>`);
     dialog.querySelector('[data-story]').textContent = `'${storyTitle}'`;
   }
@@ -154,7 +181,8 @@ if (new URLSearchParams(location.search).has('edit')) {
   });
 
   // Wording: every piece of visible text can be typed over, except the live countdown numbers, the calendar
-  // and the gallery button, whose words follow it as it opens and closes.
+  // and the gallery button, whose words follow it as it opens and closes. A note in small letters, like the story's
+  // "첫 여행 to Sydney", stays one piece with its wording: its letters keep their smaller look (see below).
   // Each line is saved under its original wording, so the sent file reads as "before": "after".
   const fixed = '.top-links, .countdown, .days-left, table, .viewer, .opening, .sr-only, .invitation-footer, .more-photos, noscript';
   const isWords = node => node.nodeType === Node.TEXT_NODE && node.textContent.trim();
@@ -163,7 +191,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     if (element.matches(fixed)) return;
     const nodes = [...element.childNodes];
     if (nodes.some(isWords)) {
-      if ([...element.children].every(child => child.nodeName === 'BR')) {
+      if ([...element.children].every(child => child.nodeName === 'BR' || child.nodeName === 'SMALL' && !child.children.length || child.matches('.days-left'))) {
         editables.push(element);
         return;
       }
@@ -182,8 +210,13 @@ if (new URLSearchParams(location.search).has('edit')) {
   // Lettering on the cover can be carried to another place, and lettering drawn as a picture resized too.
   // Each piece is saved under its original wording, moved by a share of the cover's width.
   const cover = document.querySelector('.cover');
-  const movables = [...cover.querySelectorAll('.moon-words, .moon-names, .moon-date, .moon-place, .love-line, .camellia-cover h1, .garden-date, .forest-heading, .forest-imprint, .post-head > p, .address-lines, .film-meta, .negative p, .film-cover h1')];
-  const moveKeys = new Map(movables.map(piece => [piece, piece.alt ? piece.alt + ' 그림' : piece.textContent.replace(/\s+/g, ' ').trim()]));
+  // The share button at the end can be carried too, anywhere on the invitation, and the gallery's 더보기 button
+  // anywhere in the gallery. They do not grow with the screen, so they move by pixels.
+  const shareButton = document.querySelector('.share-invite');
+  const buttons = [shareButton, morePhotos];
+  const movables = [...cover.querySelectorAll('.moon-words, .moon-names, .moon-date, .moon-place, .love-line, .camellia-cover h1, .garden-date, .forest-heading, .forest-imprint, .post-head > p, .address-lines, .film-meta, .negative p, .film-cover h1'), ...buttons];
+  const moveKeys = new Map(movables.map(piece => [piece, piece === morePhotos ? galleryButtonKey // its words turn to 접기 and back
+    : piece.alt ? piece.alt + ' 그림' : piece.textContent.replace(/\s+/g, ' ').trim()]));
   const drawnWords = movables.filter(piece => piece.nodeName === 'IMG');
   for (const piece of movables) piece.classList.add('edit-movable');
   for (const picture of drawnWords) {
@@ -191,33 +224,216 @@ if (new URLSearchParams(location.search).has('edit')) {
     picture.draggable = false;
   }
   const pieceOf = element => movables.find(piece => piece.contains(element));
+  // The number of days left changes every day, so it cannot be typed over, but its size, font and colours can change
+  // like any wording's. It sits in its sentence's wording as '[남은 날]', and its look is saved under a name of its own;
+  // once the day has come, there is no number.
+  const dayCounts = [...document.querySelectorAll('.days-left')];
+  for (const count of dayCounts) count.dataset.edit = '남은 날 숫자';
   function applyMove(piece) {
     const [x, y] = state.moves[moveKeys.get(piece)] || [0, 0];
-    piece.style.translate = x || y ? `${x}cqw ${y}cqw` : '';
+    const unit = buttons.includes(piece) ? 'px' : 'cqw';
+    piece.style.translate = x || y ? `${x}${unit} ${y}${unit}` : '';
   }
 
-  const readText = element => Array.from(element.childNodes, node => node.nodeName === 'BR' ? '\n' : node.textContent).join('').trim();
-  const writeText = (element, text) => element.replaceChildren(...text.split('\n').flatMap((line, i) => i ? [document.createElement('br'), line] : [line]));
+  // Line breaks in the wording are <br>s, also inside letters given a look of their own (see below).
+  const dayToken = '[남은 날]';
+  const isDayCount = node => node.classList?.contains('days-left');
+  const textOf = node => node.nodeName === 'BR' ? '\n' : node.nodeType === Node.TEXT_NODE ? node.textContent : Array.from(node.childNodes, child => isDayCount(child) ? dayToken : textOf(child)).join('');
+  const readText = element => textOf(element).trim();
+  const lines = text => text.split('\n').flatMap((line, i) => {
+    const words = line.split(dayToken).flatMap((piece, j) => j ? [dayCounts[0], piece] : [piece]);
+    return i ? [document.createElement('br'), ...words] : words;
+  });
+  const writeText = (element, text) => element.replaceChildren(...lines(text));
+
+  // A few letters inside a piece of wording, picked by selecting them, can have a font, size and colours of their own.
+  // They are drawn as spans in the wording, and saved as those letters with their look, and which time those
+  // letters appear in the wording when they appear more than once.
+  // 'small' marks letters of a note drawn smaller to begin with, which keep that look under any other.
+  const lookNames = ['font', 'size', 'color', 'background', 'small'];
+  const sameLook = (a, b) => lookNames.every(name => (a?.[name] || '') === (b?.[name] || ''));
+  // The wording as runs of letters, each with the look given to just those letters, or none.
+  function runsOf(element) {
+    const runs = [];
+    for (const node of element.childNodes) {
+      const text = isDayCount(node) ? dayToken : textOf(node);
+      if (!text) continue;
+      let look = node.classList?.contains('edit-part') ? Object.fromEntries(lookNames.filter(name => node.dataset[name]).map(name => [name, node.dataset[name]])) : null;
+      if (look && !Object.keys(look).length) look = null;
+      const last = runs.at(-1);
+      if (last && sameLook(last.look, look)) last.text += text;
+      else runs.push({ text, look });
+    }
+    return runs;
+  }
+  function paintPart(span) {
+    const { font, size, color, background } = span.dataset;
+    const family = fonts.get(font)?.[1];
+    if (family) span.style.setProperty('font-family', `${family}, var(--serif)`, 'important');
+    else span.style.removeProperty('font-family');
+    if (span.nodeName === 'SMALL') sizeNote(span);
+    else span.style.fontSize = size ? size / 100 + 'em' : '';
+    span.style.color = color || '';
+    span.style.backgroundColor = background || '';
+  }
+  // A note grows or shrinks from its own size, in pixels, so it is measured again when its wording's size changes.
+  function sizeNote(note) {
+    note.style.fontSize = '';
+    if (note.dataset.size) note.style.fontSize = parseFloat(getComputedStyle(note).fontSize) * note.dataset.size / 100 + 'px';
+  }
+  function drawRuns(element, runs) {
+    element.replaceChildren(...runs.flatMap(({ text, look }) => {
+      if (!look) return lines(text);
+      const span = document.createElement(look.small ? 'small' : 'span');
+      span.className = 'edit-part';
+      Object.assign(span.dataset, look);
+      span.append(...lines(text));
+      paintPart(span);
+      return [span];
+    }));
+    element.querySelectorAll('small.edit-part').forEach(sizeNote); // measured once on the page
+    element.querySelectorAll('.days-left').forEach(applySize);
+  }
+  // Letters from..to of the wording take on the change; a value of '' takes that part of their look away.
+  function restyle(element, from, to, change) {
+    const runs = [];
+    let at = 0;
+    for (const { text, look } of runsOf(element)) {
+      const end = at + text.length;
+      for (const [start, stop, inside] of [[at, Math.min(from, end), false], [Math.max(at, from), Math.min(to, end), true], [Math.max(at, to), end, false]]) {
+        if (stop <= start) continue;
+        let own = look;
+        if (inside) {
+          own = { ...look };
+          for (const [name, value] of Object.entries(change)) {
+            if (value) own[name] = String(value);
+            else delete own[name];
+          }
+          if (!Object.keys(own).length) own = null;
+        }
+        const piece = text.slice(start - at, stop - at);
+        const last = runs.at(-1);
+        if (last && sameLook(last.look, own)) last.text += piece;
+        else runs.push({ text: piece, look: own });
+      }
+      at = end;
+    }
+    drawRuns(element, runs);
+  }
+  const lookAt = (element, offset) => {
+    let at = 0;
+    for (const { text, look } of runsOf(element)) {
+      at += text.length;
+      if (offset < at) return look || {};
+    }
+    return {};
+  };
+  function partsOf(element) {
+    return partsFrom(runsOf(element));
+  }
+  function partsFrom(runs) {
+    const whole = runs.map(({ text }) => text).join('');
+    const parts = [];
+    let at = 0;
+    for (const { text, look } of runs) {
+      if (look && text.trim()) {
+        let nth = 0;
+        for (let found = whole.indexOf(text); found >= 0 && found <= at; found = whole.indexOf(text, found + 1)) nth++;
+        parts.push({ text, ...(nth > 1 && { nth }), ...look });
+      }
+      at += text.length;
+    }
+    return parts;
+  }
+  // Letters looking as they did to begin with are saved as no change.
+  function keepParts(element) {
+    const key = element.dataset.edit;
+    const parts = partsOf(element);
+    if (JSON.stringify(parts) === JSON.stringify(originalParts.get(key) || [])) delete state.parts[key];
+    else state.parts[key] = parts;
+  }
+  function applyParts(element) {
+    const parts = state.parts[element.dataset.edit] ?? originalParts.get(element.dataset.edit);
+    if (!parts && !element.querySelector('.edit-part')) return;
+    const whole = textOf(element);
+    drawRuns(element, [{ text: whole, look: null }]);
+    for (const { text, nth = 1, ...look } of parts || []) {
+      let found = -1;
+      for (let time = 0; time < nth; time++) {
+        found = whole.indexOf(text, found + 1);
+        if (found < 0) break;
+      }
+      if (found >= 0) restyle(element, found, found + text.length, look);
+    }
+    keepParts(element); // letters no longer in the wording let their look go
+  }
   const seen = new Map();
   const originals = new Map();
+  const originalParts = new Map();
   for (const element of editables) {
+    for (const note of element.querySelectorAll('small')) {
+      note.className = 'edit-part';
+      note.dataset.small = '1';
+    }
+    for (const count of element.querySelectorAll('.days-left')) count.contentEditable = 'false'; // typed around, not into
     const original = readText(element);
     seen.set(original, (seen.get(original) || 0) + 1);
     const key = seen.get(original) > 1 ? `${original} (${seen.get(original)})` : original;
     element.dataset.edit = key;
     originals.set(element, original);
+    const parts = partsOf(element);
+    if (parts.length) originalParts.set(key, parts);
+    if (element.querySelector('small, .days-left')) carryApart(element, key);
     if (key in state.text) writeText(element, state.text[key]);
     element.contentEditable = 'plaintext-only';
     element.addEventListener('input', () => {
       const text = readText(element);
       if (text === original) delete state.text[key];
       else state.text[key] = text;
-      save();
+      keepParts(element); // letters with a look of their own move along with the typing
+      if (picked?.element === element) pick();
+      save('typing ' + key);
     });
   }
-  // Forget wording, sizes, colours and moves that no longer appear on the page.
-  const onPage = new Set([...editables, ...drawnWords].map(element => element.dataset.edit));
-  for (const saved of [state.text, state.sizes, state.colors, state.backgrounds]) {
+  // A name and its note, or the words either side of the days left, were once pieces apart, saved under their own
+  // wording: what was saved for them is carried into the one piece, the first piece's look as the whole's and the
+  // others' as their letters'. Letters given a look within any of them are let go.
+  function carryApart(element, key) {
+    const looks = { font: state.fonts, size: state.sizes, color: state.colors, background: state.backgrounds };
+    const pieces = [...element.childNodes].filter(node => node.nodeName === 'SMALL' || isWords(node));
+    const was = pieces.map(node => textOf(node).trim());
+    if (!was.some(words => [state.text, ...Object.values(looks)].some(saved => words in saved))) return;
+    for (const saved of Object.values(looks)) {
+      if (was[0] in saved) saved[key] = saved[was[0]];
+    }
+    const runs = [];
+    const add = (text, look) => {
+      const last = runs.at(-1);
+      if (text && last && sameLook(last.look, look)) last.text += text;
+      else if (text) runs.push({ text, look });
+    };
+    for (const node of element.childNodes) {
+      const index = pieces.indexOf(node);
+      if (index < 0) {
+        add(isDayCount(node) ? dayToken : textOf(node), null);
+        continue;
+      }
+      const [words, whole] = [was[index], textOf(node)];
+      const [before, after] = [whole.slice(0, whole.indexOf(words)), whole.slice(whole.indexOf(words) + words.length)];
+      const look = Object.fromEntries(Object.entries(looks).filter(([, saved]) => index && saved[words]).map(([name, saved]) => [name, String(saved[words])]));
+      if (node.nodeName === 'SMALL') look.small = '1';
+      add(before, null);
+      add(state.text[words] ?? words, Object.keys(look).length ? look : null);
+      add(after, null);
+    }
+    const text = runs.map(run => run.text).join('').trim();
+    if (text !== originals.get(element)) state.text[key] = text;
+    const parts = partsFrom(runs);
+    if (JSON.stringify(parts) !== JSON.stringify(originalParts.get(key) || [])) state.parts[key] = parts;
+  }
+  // Forget wording, sizes, fonts, colours and moves that no longer appear on the page.
+  const onPage = new Set([...editables, ...drawnWords, ...dayCounts].map(element => element.dataset.edit));
+  for (const saved of [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.parts]) {
     for (const key in saved) {
       if (!onPage.has(key)) delete saved[key];
     }
@@ -227,7 +443,8 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
 
   // Tapping a piece of wording or a gallery photo chooses it, and a small bar of tools appears just above:
-  // letter size, colours and "원래대로" for wording, moving earlier or later for photos.
+  // letter size, font, colours and "원래대로" for wording, moving earlier or later for photos.
+  // Font and colours open in the panel below, all for that piece alone.
   const gallery = document.querySelector('.photographs');
   const tools = document.createElement('div');
   tools.className = 'edit-tools';
@@ -235,15 +452,18 @@ if (new URLSearchParams(location.search).has('edit')) {
   tools.innerHTML = `
     <div data-for="text">
       <button type="button" data-step="-5">작게</button><output></output><button type="button" data-step="5">크게</button>
-      <button type="button" data-colors>색상</button><button type="button" data-restore>원래대로</button>
+      <button type="button" data-fonts>폰트</button><button type="button" data-colors>색상</button><button type="button" data-restore>원래대로</button>
     </div>
     <div data-for="photo">
       <button type="button" data-move="-1">← 앞으로</button><button type="button" data-move="1">뒤로 →</button>
-    </div>`;
+    </div>
+    <div data-for="place"><button type="button" data-button-look>모양 바꾸기</button><button type="button" data-restore>제자리로</button></div>`;
   document.body.append(tools);
   let chosen;
+  let picked; // letters selected in the chosen wording (see below)
   const isPhoto = element => element.parentNode === gallery;
   const paintable = element => element && !isPhoto(element) && element.nodeName !== 'IMG';
+  const tintable = element => drawnWords.includes(element); // lettering drawn as a picture takes a colour, but no font or box
   function applySize(element) {
     const size = state.sizes[element.dataset.edit];
     if (element.nodeName === 'IMG') {
@@ -252,27 +472,60 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
     element.style.fontSize = '';
     if (size) element.style.fontSize = parseFloat(getComputedStyle(element).fontSize) * size / 100 + 'px';
+    element.querySelectorAll('small.edit-part').forEach(sizeNote);
+    element.querySelectorAll('.days-left').forEach(applySize); // the number grows from its sentence's new size
+  }
+  // Lettering drawn as a picture is coloured by drawing its shape again in the colour picked.
+  const drawnSources = new Map(drawnWords.map(picture => [picture, picture.src]));
+  const drawnShapes = new Map();
+  const tintsAsked = new Map();
+  async function tint(picture) {
+    const colour = state.colors[picture.dataset.edit];
+    tintsAsked.set(picture, colour);
+    if (!colour) {
+      picture.src = drawnSources.get(picture);
+      return;
+    }
+    if (!drawnShapes.has(picture)) {
+      const shape = new Image();
+      shape.src = drawnSources.get(picture);
+      drawnShapes.set(picture, shape.decode().then(() => shape));
+    }
+    const shape = await drawnShapes.get(picture);
+    if (tintsAsked.get(picture) !== colour) return; // another colour was picked meanwhile
+    const canvas = Object.assign(document.createElement('canvas'), { width: shape.naturalWidth, height: shape.naturalHeight });
+    const pen = canvas.getContext('2d');
+    pen.drawImage(shape, 0, 0);
+    pen.globalCompositeOperation = 'source-in';
+    pen.fillStyle = colour;
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    picture.src = canvas.toDataURL();
   }
   function applyColors(element) {
+    if (tintable(element)) return tint(element);
     const key = element.dataset.edit;
     element.style.color = state.colors[key] || '';
     element.style.backgroundColor = state.backgrounds[key] || '';
     element.classList.toggle('edit-painted', key in state.backgrounds);
   }
-  const changed = key => [state.text, state.sizes, state.colors, state.backgrounds].some(saved => key in saved);
+  const changed = key => [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.parts].some(saved => key in saved);
   function placeTools() {
     tools.hidden = !chosen;
     if (!chosen) return;
-    tools.dataset.kind = isPhoto(chosen) ? 'photo' : 'text';
+    tools.dataset.kind = isPhoto(chosen) ? 'photo' : buttons.includes(chosen) ? 'place' : 'text';
     if (isPhoto(chosen)) {
       tools.querySelector('[data-move="-1"]').disabled = !chosen.previousElementSibling;
       tools.querySelector('[data-move="1"]').disabled = !chosen.nextElementSibling;
+    } else if (buttons.includes(chosen)) {
+      tools.querySelector('[data-for="place"] [data-restore]').disabled = !(moveKeys.get(chosen) in state.moves);
+      tools.querySelector('[data-button-look]').hidden = chosen !== morePhotos;
     } else {
       const key = chosen.dataset.edit;
       const piece = pieceOf(chosen);
-      tools.querySelector('output').textContent = (state.sizes[key] || 100) + '%';
-      tools.querySelector('[data-colors]').hidden = chosen.nodeName === 'IMG';
-      tools.querySelector('[data-restore]').disabled = !changed(key) && !(piece && moveKeys.get(piece) in state.moves);
+      const part = pickedIn(chosen);
+      tools.querySelector('output').textContent = (part ? lookAt(chosen, part.from).size || 100 : state.sizes[key] || 100) + '%';
+      tools.querySelector('[data-fonts]').hidden = chosen.nodeName === 'IMG';
+      tools.querySelector('[data-restore]').disabled = part ? !hasLookWithin(chosen, part) : !changed(key) && !(piece && moveKeys.get(piece) in state.moves);
     }
     const box = chosen.getBoundingClientRect();
     const above = box.top - tools.offsetHeight - 8;
@@ -282,29 +535,36 @@ if (new URLSearchParams(location.search).has('edit')) {
   let toldCarry = false;
   function choose(element) {
     chosen?.classList.remove('edit-chosen');
+    if (picked && picked.element !== element) pick();
     chosen = element;
     chosen?.classList.add('edit-chosen');
     const piece = chosen && pieceOf(chosen);
     if (piece && !toldCarry) {
       toldCarry = true;
-      tell(piece.nodeName === 'IMG' ? '끌어서 옮기고, 두 손가락으로 벌리거나 오므려 크기를 바꿔요.' : '표지 글씨는 끌어서 바로 옮길 수 있어요.', 6000);
+      tell(piece.nodeName === 'IMG' ? '끌어서 옮기고, 두 손가락으로 벌리거나 오므려 크기를 바꿔요.'
+        : piece === shareButton ? '공유하기 버튼은 끌어서 옮겨요.' : piece === morePhotos ? '더보기 버튼은 끌어서 옮겨요.'
+        : '표지 글씨는 끌어서 바로 옮길 수 있어요.', 6000);
     }
     placeTools();
     // The colour part of the panel follows the chosen wording, and closes when nothing is chosen.
     if (!panel.querySelector('[data-mode="colors"]').hidden) {
-      if (paintable(chosen)) showColors();
+      if (paintable(chosen) || tintable(chosen)) showColors();
       else open('main');
     }
   }
   editables.forEach(applySize);
   editables.forEach(applyColors);
   drawnWords.forEach(applySize);
+  drawnWords.forEach(applyColors);
+  dayCounts.forEach(applySize);
+  dayCounts.forEach(applyColors);
   movables.forEach(applyMove);
-  for (const picture of drawnWords) {
-    picture.addEventListener('click', () => {
+  // Drawn lettering and the day count are chosen with a tap, as they take no typing.
+  for (const element of [...drawnWords, ...dayCounts]) {
+    element.addEventListener('click', () => {
       if (previewing()) return;
       if (editables.includes(document.activeElement)) document.activeElement.blur();
-      choose(picture);
+      choose(element);
     });
   }
   document.addEventListener('focusin', event => {
@@ -316,7 +576,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     if (editables.includes(event.target)) root.classList.remove('edit-typing');
   });
   document.addEventListener('pointerdown', event => {
-    if (event.target.closest('[data-edit], .edit-tools, .photographs, [data-mode="colors"]')) return;
+    if (event.target.closest('[data-edit], .edit-tools, .photographs, .share-invite, .more-photos, [data-mode="colors"]')) return;
     if (editables.includes(document.activeElement)) document.activeElement.blur(); // Phones keep the keyboard up otherwise.
     choose(undefined);
   });
@@ -325,18 +585,38 @@ if (new URLSearchParams(location.search).has('edit')) {
     const button = event.target.closest('button');
     if (!button || !chosen) return;
     const key = chosen.dataset.edit;
-    if (button.dataset.step) {
+    const part = pickedIn(chosen);
+    if (button.dataset.step && part) {
+      const size = Math.min(300, Math.max(50, Number(lookAt(chosen, part.from).size || 100) + Number(button.dataset.step)));
+      restylePicked({ size: size === 100 ? '' : size });
+    } else if (button.matches('[data-restore]') && part) {
+      restylePicked({ font: '', size: '', color: '', background: '' });
+    } else if (button.dataset.step) {
       const size = Math.min(300, Math.max(50, (state.sizes[key] || 100) + Number(button.dataset.step)));
       if (size === 100) delete state.sizes[key];
       else state.sizes[key] = size;
       save();
       applySize(chosen);
-    } else if (button.matches('[data-colors]')) {
+    } else if (button.matches('[data-fonts], [data-colors]')) {
       if (editables.includes(document.activeElement)) document.activeElement.blur(); // Let the panel show over the keyboard's place.
+      if (part) getSelection().removeAllRanges(); // the picked letters stay marked; phones then put away their copy menu
+      if (button.matches('[data-fonts]')) paintTarget = 'fonts';
+      else if (paintTarget === 'fonts') paintTarget = 'colors';
       open('colors');
+    } else if (button.matches('[data-button-look]')) {
+      buttonTab = 'looks';
+      open('gallery-button');
+      return; // the button is no longer chosen, so the tools stay away
+    } else if (button.matches('[data-restore]') && buttons.includes(chosen)) {
+      delete state.moves[moveKeys.get(chosen)];
+      save();
+      applyMove(chosen);
     } else if (button.matches('[data-restore]')) {
-      for (const saved of [state.text, state.sizes, state.colors, state.backgrounds]) delete saved[key];
-      if (originals.has(chosen)) writeText(chosen, originals.get(chosen));
+      for (const saved of [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.parts]) delete saved[key];
+      if (originals.has(chosen)) {
+        writeText(chosen, originals.get(chosen));
+        applyParts(chosen); // a note in small letters gets them back
+      }
       const piece = pieceOf(chosen);
       if (piece) {
         delete state.moves[moveKeys.get(piece)];
@@ -344,6 +624,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       }
       save();
       applySize(chosen);
+      applyFont(chosen);
       applyColors(chosen);
       if (!panel.querySelector('[data-mode="colors"]').hidden) showColors();
     } else if (button.dataset.move) {
@@ -354,16 +635,110 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
     placeTools();
   });
+  // Selecting some of the chosen wording picks those letters: until the wording is tapped again or other wording is
+  // chosen, the tools above and the panel below change those letters alone. They stay marked while the panel is open.
+  const pickedMark = window.Highlight && new Highlight();
+  if (pickedMark) CSS.highlights.set('edit-picked', pickedMark);
+  function pick(element, from, to) {
+    picked = element && { element, from, to };
+    markPicked();
+  }
+  function pickedIn(element) {
+    return picked?.element === element ? picked : undefined;
+  }
+  function markPicked() {
+    pickedMark?.clear();
+    if (picked) pickedMark?.add(rangeOf(picked.element, picked.from, picked.to));
+  }
+  function restylePicked(change, run) {
+    const { element, from, to } = picked;
+    restyle(element, from, to, change);
+    keepParts(element);
+    save(run);
+    markPicked();
+  }
+  function hasLookWithin(element, { from, to }) {
+    let at = 0;
+    return runsOf(element).some(({ text, look }) => {
+      const start = at;
+      at += text.length;
+      return look && Object.keys(look).some(name => name !== 'small') && start < to && at > from; // a note's small letters are not a change
+    });
+  }
+  // Where a point in the wording falls, counted in letters, and the other way round.
+  function offsetIn(element, node, offset) {
+    const range = document.createRange();
+    range.setStart(element, 0);
+    range.setEnd(node, offset);
+    return textOf(range.cloneContents()).length;
+  }
+  function rangeOf(element, from, to) {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    let at = 0;
+    let started = false;
+    for (const walk = document.createTreeWalker(element); walk.nextNode();) {
+      const node = walk.currentNode;
+      if (isDayCount(node.parentNode)) continue; // the number counts as its place-holder's letters
+      const length = node.nodeName === 'BR' ? 1 : isDayCount(node) ? dayToken.length : node.nodeType === Node.TEXT_NODE ? node.length : 0;
+      if (isDayCount(node)) {
+        if (!started && from < at + length) {
+          range.setStartBefore(node);
+          started = true;
+        }
+        if (started && to <= at + length) {
+          range.setEndAfter(node);
+          break;
+        }
+      }
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!started && from <= at + length) {
+          range.setStart(node, from - at);
+          started = true;
+        }
+        if (started && to <= at + length) {
+          range.setEnd(node, to - at);
+          break;
+        }
+      }
+      at += length;
+    }
+    return range;
+  }
+  document.addEventListener('selectionchange', () => {
+    const selection = getSelection();
+    if (!editables.includes(chosen) || !selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (!chosen.contains(range.startContainer) || !chosen.contains(range.endContainer)) return;
+    if (range.collapsed) {
+      // A tap in the wording, or typing, lets the picked letters go.
+      if (document.activeElement === chosen && pickedIn(chosen)) {
+        pick();
+        placeTools();
+      }
+      return;
+    }
+    const from = offsetIn(chosen, range.startContainer, range.startOffset);
+    const to = offsetIn(chosen, range.endContainer, range.endOffset);
+    const letters = textOf(chosen).slice(from, to).replace(/\s+/g, ' ').trim();
+    if (!letters || (picked?.from === from && picked?.to === to && pickedIn(chosen))) return;
+    pick(chosen, from, to);
+    tell(`'${letters.length > 12 ? letters.slice(0, 12) + '…' : letters}'만 골랐어요. 위 버튼으로 이 글자만 바꿔요.`);
+    placeTools();
+    if (!panel.querySelector('[data-mode="colors"]').hidden) showColors();
+  });
+
   // Cover lettering follows a finger or the mouse when dragged, with the rest of its line,
   // and lettering drawn as a picture grows or shrinks between two fingers. A tap without moving edits as before.
   // Swiping on the lettering moves it rather than scrolling, so the page scrolls from the rest of the cover.
   let gesture;
+  let carried = false;
   const fingerGap = fingers => {
     const [a, b] = [...fingers.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   function lettersBox(piece) {
-    if (piece.nodeName === 'IMG') return piece.getBoundingClientRect();
+    if (piece.nodeName === 'IMG' || buttons.includes(piece)) return piece.getBoundingClientRect();
     const range = document.createRange();
     const boxes = [];
     for (const walk = document.createTreeWalker(piece, NodeFilter.SHOW_TEXT); walk.nextNode();) {
@@ -377,6 +752,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     };
   }
   document.addEventListener('pointerdown', event => {
+    carried = false;
     const piece = !previewing() && pieceOf(event.target);
     if (!piece) return;
     const finger = { x: event.clientX, y: event.clientY };
@@ -405,9 +781,10 @@ if (new URLSearchParams(location.search).has('edit')) {
     if (fingers.size > 1 || gesture.pinched) return;
     if (!gesture.carry) {
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 6) return;
-      // Moved far enough to be a drag: the letters themselves stay inside the cover, which hides anything past its edges.
-      const edge = cover.getBoundingClientRect();
-      const unit = edge.width / 100; // one cqw
+      // Moved far enough to be a drag: the letters themselves stay inside the cover, which hides anything past its edges,
+      // the share button on the invitation, and the 더보기 button in the gallery.
+      const edge = (piece === shareButton ? document.querySelector('.invitation') : piece === morePhotos ? piece.closest('.gallery') : cover).getBoundingClientRect();
+      const unit = buttons.includes(piece) ? 1 : edge.width / 100; // a pixel, or one cqw
       const letters = lettersBox(piece);
       const [x, y] = from;
       gesture.carry = {
@@ -418,7 +795,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       root.classList.add('edit-carrying');
       try { piece.setPointerCapture(event.pointerId); } catch {}
       // The lettering being carried is chosen, so its tools follow it; typing elsewhere stops.
-      const words = gesture.pressed.closest('[data-edit]') || piece.querySelector('[data-edit]');
+      const words = buttons.includes(piece) ? piece : gesture.pressed.closest('[data-edit]') || piece.querySelector('[data-edit]');
       if (editables.includes(document.activeElement) && !piece.contains(document.activeElement)) document.activeElement.blur();
       if (words && chosen !== words) choose(words);
     }
@@ -426,7 +803,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     const { unit, left, right, top, bottom } = gesture.carry;
     const keepIn = (value, low, high) => Math.round((low > high ? value : Math.min(Math.max(value, low), high)) * 10) / 10;
     let x = from[0] + (event.clientX - start.x) / unit;
-    if (Math.abs(x) < 1.5) x = 0; // Close to its own column, it settles there, so centred lines stay centred.
+    if (Math.abs(x) < (buttons.includes(piece) ? 6 : 1.5)) x = 0; // Close to its own column, it settles there, so centred lines stay centred.
     const move = [keepIn(x, left, right), keepIn(from[1] + (event.clientY - start.y) / unit, top, bottom)];
     if (move[0] || move[1]) state.moves[moveKeys.get(piece)] = move;
     else delete state.moves[moveKeys.get(piece)];
@@ -442,6 +819,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
     if (gesture.fingers.size) return;
     if (gesture.changed) save();
+    carried = Boolean(gesture.carry); // the click this press still makes only ends the carry
     root.classList.remove('edit-carrying');
     gesture = undefined;
     placeTools();
@@ -467,7 +845,8 @@ if (new URLSearchParams(location.search).has('edit')) {
     ['#d9839a', '분홍'], ['#b03a55', '장미'], ['#74273a', '버건디'], ['#b8935a', '금색'], ['#7a5640', '갈색'],
     ['#6e7d4c', '올리브'], ['#2f4a3a', '숲색'], ['#a8c5dd', '하늘'], ['#263a5e', '남색'], ['#26221f', '검정'],
   ];
-  const swatches = panel.querySelector('.edit-swatches');
+  const swatches = panel.querySelector('[data-mode="colors"] .edit-swatches');
+  const pieceFonts = panel.querySelector('[data-piece-fonts]');
   const colorHint = panel.querySelector('[data-color-hint]');
   const swatchGrid = () => palette.map(([value, name]) =>
     `<button type="button" class="edit-swatch" data-value="${value}" aria-label="${name}" title="${name}" style="--swatch: ${value || 'transparent'}">${value ? '' : name}</button>`).join('')
@@ -486,26 +865,57 @@ if (new URLSearchParams(location.search).has('edit')) {
   swatches.innerHTML = swatchGrid();
   const ownColor = swatches.querySelector('input');
   let paintTarget = 'colors';
+  // The same part of the panel picks the chosen wording's font.
   function showColors() {
-    if (!paintable(chosen)) return open('main');
-    for (const tab of panel.querySelectorAll('[data-paint]')) tab.setAttribute('aria-pressed', tab.dataset.paint === paintTarget);
-    const current = state[paintTarget][chosen.dataset.edit] || '';
-    const words = readText(chosen).replace(/\s+/g, ' ');
-    colorHint.textContent = `'${words.length > 14 ? words.slice(0, 14) + '…' : words}'의 ${paintTarget === 'colors' ? '글자색' : '배경색'}을 골라요.`;
-    markSwatches(swatches, current, paintTarget === 'colors' ? '기본' : '없음');
+    if (!paintable(chosen) && !tintable(chosen)) return open('main');
+    const drawn = tintable(chosen);
+    if (drawn) paintTarget = 'colors';
+    for (const tab of panel.querySelectorAll('[data-paint]')) {
+      tab.setAttribute('aria-pressed', tab.dataset.paint === paintTarget);
+      tab.hidden = drawn && tab.dataset.paint !== 'colors';
+    }
+    const key = chosen.dataset.edit;
+    // Letters picked inside the wording show and take their own look; the wording's own look shows through the rest.
+    const part = pickedIn(chosen);
+    const look = part && lookAt(chosen, part.from);
+    const words = (drawn ? chosen.alt : part ? textOf(chosen).slice(part.from, part.to) : readText(chosen)).replace(/\s+/g, ' ').trim();
+    const named = `'${words.length > 14 ? words.slice(0, 14) + '…' : words}'`;
+    const only = part ? '고른 글자만 바뀌어요.' : '이 글자만 바뀌어요.';
+    pieceFonts.hidden = paintTarget !== 'fonts';
+    swatches.hidden = paintTarget === 'fonts';
+    if (paintTarget === 'fonts') {
+      colorHint.textContent = `${named}의 폰트를 골라요. ${only}`;
+      if (part) {
+        fillFonts(pieceFonts, look.font, fontSamples.titleFont, getComputedStyle(chosen).fontFamily, '이 글자 폰트대로');
+      } else {
+        chosen.style.removeProperty('font-family'); // to show, first, the font it has without a pick of its own
+        const plainFamily = getComputedStyle(chosen).fontFamily;
+        applyFont(chosen);
+        fillFonts(pieceFonts, state.fonts[key], fontSamples.titleFont, plainFamily, '전체 폰트대로');
+      }
+    } else {
+      colorHint.textContent = drawn ? `${named} 그림의 색을 골라요.`
+        : `${named}의 ${paintTarget === 'colors' ? '글자색' : '배경색'}을 골라요.${part ? ' ' + only : ''}`;
+      const current = part ? look[paintTarget === 'colors' ? 'color' : 'background'] : state[paintTarget][key];
+      markSwatches(swatches, current || '', paintTarget === 'colors' ? '기본' : '없음');
+    }
     // Keep the chosen wording in view above the panel, so each colour shows at once.
     const box = chosen.getBoundingClientRect();
     if (box.top < 16 || box.bottom > innerHeight - panel.offsetHeight - 16) {
       scrollTo({ top: scrollY + box.top - innerHeight * 0.25, behavior: 'smooth' });
     }
   }
-  function paint(value) {
-    if (!paintable(chosen)) return;
+  function paint(value, run) {
+    if (!paintable(chosen) && !tintable(chosen)) return;
     const key = chosen.dataset.edit;
-    if (value) state[paintTarget][key] = value;
-    else delete state[paintTarget][key];
-    save();
-    applyColors(chosen);
+    if (pickedIn(chosen)) {
+      restylePicked({ [paintTarget === 'colors' ? 'color' : 'background']: value }, run);
+    } else {
+      if (value) state[paintTarget][key] = value;
+      else delete state[paintTarget][key];
+      save(run);
+      applyColors(chosen);
+    }
     placeTools();
     showColors();
   }
@@ -519,29 +929,48 @@ if (new URLSearchParams(location.search).has('edit')) {
     const swatch = event.target.closest('button[data-value]');
     if (swatch) paint(swatch.dataset.value);
   });
-  ownColor.addEventListener('input', () => paint(ownColor.value));
+  ownColor.addEventListener('input', () => paint(ownColor.value, 'colour picker'));
+  pieceFonts.addEventListener('click', event => {
+    const option = event.target.closest('button[data-font]');
+    if (!option || !paintable(chosen)) return;
+    const key = chosen.dataset.edit;
+    if (pickedIn(chosen)) {
+      restylePicked({ font: option.dataset.font });
+    } else {
+      if (option.dataset.font) state.fonts[key] = option.dataset.font;
+      else delete state.fonts[key];
+      save();
+      applyFont(chosen);
+    }
+    placeTools();
+    showColors();
+  });
 
   // "손님 화면": hide the outlines and this panel to see the page as guests will.
   function preview(on) {
     if (on) choose(undefined);
-    foldPhotosAtOnce(); // guests first see the gallery folded
+    foldPhotosAtOnce(!on); // guests first see the gallery folded; while editing, every photo is in view
     root.classList.toggle('edit-preview', on);
     for (const element of editables) element.contentEditable = on ? 'false' : 'plaintext-only';
     returnButton.hidden = !on;
   }
   panel.querySelector('[data-preview]').addEventListener('click', () => preview(true));
+  // While editing, pressing the share button chooses it rather than sharing.
+  document.addEventListener('click', event => {
+    if (previewing() || !shareButton?.contains(event.target)) return;
+    event.stopPropagation();
+    choose(shareButton);
+  }, true);
   returnButton.addEventListener('click', () => preview(false));
 
-  // The page carries only the letters it shows. While editing, whole fonts are loaded instead,
-  // so newly typed words keep their look.
-  const fontFiles = {
-    'Invitation Myeongjo': 'nanum-myeongjo-full', 'Gamja Flower': 'gamja-flower-full', 'Hi Melody': 'hi-melody-full',
-    'Alex Brush': 'alex-brush-full', 'Gowun Batang': 'gowun-batang', 'Gowun Dodum': 'gowun-dodum',
-    'Song Myung': 'song-myung', 'Diphylleia': 'diphylleia', 'Nanum Pen': 'nanum-pen',
-  };
+  // The page carries only the letters it shows. While editing, whole fonts are offered instead, so newly typed
+  // words keep their look; the browser fetches each only once something is drawn in it. The font lists draw each
+  // choice from its small peek copy, so opening a list does not fetch every font.
   const fontFolder = new URL('fonts/', document.currentScript.src);
-  document.head.appendChild(document.createElement('style')).textContent = Object.entries(fontFiles)
-    .map(([family, file]) => `@font-face { font-family: "${family}"; src: url("${fontFolder}${file}.woff2") format("woff2"); font-display: swap; }`)
+  document.head.appendChild(document.createElement('style')).textContent = fontChoices
+    .filter(([, [, , file]]) => file)
+    .map(([id, [, family, file]]) => `@font-face { font-family: ${family}; src: url("${fontFolder}${file}.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "peek ${id}"; src: url("${fontFolder}peek/${file}.woff2") format("woff2"); font-display: swap; }`)
     .join('\n');
 
   // Fonts: the ones this site carries, plus files added on this device. Each choice is shown in its own letters.
@@ -563,28 +992,46 @@ if (new URLSearchParams(location.search).has('edit')) {
   const styleHint = panel.querySelector('[data-style-hint]');
   const fontFile = document.createElement('label');
   fontFile.className = 'edit-font';
-  fontFile.innerHTML = '<small>내 글꼴 파일 넣기</small><span>+ 파일 고르기</span><input class="sr-only" type="file" accept=".ttf,.otf,.woff,.woff2">';
+  fontFile.innerHTML = '<small>내 폰트 파일 넣기</small><span>+ 파일 고르기</span><input class="sr-only" type="file" accept=".ttf,.otf,.woff,.woff2">';
   let fontTarget = 'titleFont';
   // Title fonts are tried on the couple's names, body fonts on a line from the greeting.
   const fontSamples = {
     titleFont: { korean: '범주와 미현', english: 'Bumjoo & Mihyun' },
     bodyFont: { korean: '평범한 날들을\n오래 나누며', english: 'Join us to\ncelebrate our day' },
   };
-  function fillFontList() {
-    const current = fonts.has(state[fontTarget]) ? state[fontTarget] : '';
-    fontList.dataset.target = fontTarget;
-    fontList.replaceChildren(...Array.from(fonts, ([id, [name, family]]) => {
+  // The fonts by kind, each shown in its own letters, with the one in use pressed. The first choice keeps the font
+  // the wording has when nothing is picked; files added on this device come last.
+  function fillFonts(list, current, sample, plainFamily, plainName) {
+    if (!fonts.has(current)) current = '';
+    let shelf = '';
+    list.replaceChildren(...Array.from(fonts, ([id, [name, family, file, kind = id ? '내 폰트' : '']]) => {
       const option = document.createElement('button');
       option.type = 'button';
       option.className = 'edit-font';
       option.dataset.font = id;
       option.setAttribute('aria-pressed', id === current);
-      option.style.fontFamily = family ? `${family}, var(--serif)` : defaultFamily[fontTarget];
+      option.style.fontFamily = !id ? plainFamily : file ? `"peek ${id}", var(--serif)` : `${family}, var(--serif)`;
       option.innerHTML = '<small></small><span></span>';
-      option.firstChild.textContent = name;
-      option.lastChild.textContent = fontSamples[fontTarget][id === 'alex' ? 'english' : 'korean'];
-      return option;
-    }), fontFile);
+      option.firstChild.textContent = id ? name : plainName;
+      option.lastChild.textContent = sample[kind === '영문' ? 'english' : 'korean'];
+      if (kind === shelf) return option;
+      shelf = kind;
+      const heading = document.createElement('p');
+      heading.className = 'edit-font-shelf';
+      heading.textContent = kind === '영문' ? '영문 · 한글은 그대로 보여요' : kind;
+      return [heading, option];
+    }).flat());
+  }
+  function fillFontList() {
+    fontList.dataset.target = fontTarget;
+    fillFonts(fontList, state[fontTarget], fontSamples[fontTarget], defaultFamily[fontTarget], '시안 기본');
+    fontList.append(fontFile);
+  }
+  // A font picked for one piece of wording goes over the page's own and over one picked for all titles or all text.
+  function applyFont(element) {
+    const family = fonts.get(state.fonts[element.dataset.edit])?.[1];
+    if (family) element.style.setProperty('font-family', `${family}, var(--serif)`, 'important');
+    else element.style.removeProperty('font-family');
   }
   fontList.addEventListener('click', event => {
     const option = event.target.closest('button[data-font]');
@@ -595,6 +1042,9 @@ if (new URLSearchParams(location.search).has('edit')) {
     fillFontList();
   });
   applyFonts();
+  editables.forEach(applyFont);
+  dayCounts.forEach(applyFont);
+  editables.forEach(applyParts);
 
   // Added font files are kept in the browser's cache storage so they survive a reload.
   const fontShelf = window.caches?.open('wedding-fonts');
@@ -610,6 +1060,9 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
     fillFontList();
     applyFonts();
+    editables.forEach(applyFont);
+    dayCounts.forEach(applyFont);
+    for (const part of document.querySelectorAll('.edit-part')) paintPart(part);
   });
   fontFile.querySelector('input').addEventListener('change', async event => {
     const [file] = event.target.files;
@@ -619,7 +1072,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     try {
       await addFont(id, file.name, file);
     } catch {
-      styleHint.textContent = '글꼴 파일을 읽지 못했어요. ttf, otf, woff 파일인지 확인해 주세요.';
+      styleHint.textContent = '폰트 파일을 읽지 못했어요. ttf, otf, woff 파일인지 확인해 주세요.';
       return;
     }
     (await fontShelf)?.put(`/wedding-fonts/${id}?name=${encodeURIComponent(file.name)}`, new Response(file));
@@ -629,7 +1082,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     fillFontList();
   });
 
-  // "글꼴·색" also sets the two colours most wording follows, which also tint the decorations, and the background
+  // "폰트·색" also sets the two colours most wording follows, which also tint the decorations, and the background
   // of the whole page or of one section. Wording on dark sections and on the cover keeps its own colour;
   // it can still be changed piece by piece.
   const sections = [...document.querySelectorAll('#letter > section')];
@@ -786,11 +1239,11 @@ if (new URLSearchParams(location.search).has('edit')) {
     else styleTarget[styleTab] = chip.dataset.choice;
     showStyle();
   });
-  function paintStyle(value) {
+  function paintStyle(value, run) {
     const target = styleTarget[styleTab];
     if (value) state[styleTab][target] = value;
     else delete state[styleTab][target];
-    save();
+    save(run);
     applyPalette();
     showStyle();
   }
@@ -798,7 +1251,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     const swatch = event.target.closest('button[data-value]');
     if (swatch) paintStyle(swatch.dataset.value);
   });
-  styleSwatches.querySelector('input').addEventListener('input', event => paintStyle(event.target.value));
+  styleSwatches.querySelector('input').addEventListener('input', event => paintStyle(event.target.value, 'colour picker'));
 
   // Photo order: tap a photo and move it with the buttons above it, or drag it to a new place.
   // On a touch screen a drag starts after holding for a moment, so a quick swipe still scrolls the page.
@@ -808,11 +1261,17 @@ if (new URLSearchParams(location.search).has('edit')) {
   orderHint.textContent = '사진을 꾹 누른 채 끌어서 옮기거나,\n사진을 누른 뒤 앞으로 · 뒤로 버튼을 눌러요';
   gallery.before(orderHint);
   const originalOrder = Array.from(gallery.children, photo => photo.dataset.name);
-  const rank = photo => {
-    const place = state.photos.indexOf(photo.dataset.name);
-    return place < 0 ? Infinity : place;
-  };
-  gallery.append(...[...gallery.children].sort((a, b) => rank(a) - rank(b)));
+  function applyPhotoOrder() {
+    const order = state.photos.length ? state.photos : originalOrder;
+    const rank = photo => {
+      const place = order.indexOf(photo.dataset.name);
+      return place < 0 ? Infinity : place;
+    };
+    gallery.append(...[...gallery.children].sort((a, b) => rank(a) - rank(b)));
+  }
+  applyPhotoOrder();
+  // Photos laid out in rows take their widths from the others in their row, so a new order lays them out again.
+  new MutationObserver(() => fitPhotos()).observe(gallery, { childList: true });
   // An order back where it started is saved as no order, so other pages can tell it has not changed.
   function savePhotoOrder() {
     const order = Array.from(gallery.children, photo => photo.dataset.name);
@@ -874,39 +1333,51 @@ if (new URLSearchParams(location.search).has('edit')) {
     dragged = false;
   }, true);
 
-  // Gallery button: the look of the 더보기 button under the photos, and how fast and in what way the gallery opens
-  // and folds. The button shows below the photos while editing too, and tapping it opens these choices. While they
-  // are open, the gallery is shown folded with the button in view above the panel, and does not open;
-  // '손님 화면에서 눌러 보기' tries it as a guest would, then comes back here.
+  // Gallery: how the photos are laid out (in rows of 2 or 3, if the couple likes), and the 더보기 button under them:
+  // its look, and how fast and in what way the gallery opens and folds. The button shows below the photos while
+  // editing too; the gear above them opens these choices, and so does 모양 바꾸기 over the button once it is tapped
+  // (dragged, it moves; see above). While they are open, the gallery is shown folded with the
+  // button in view above the panel, and does not open; '손님 화면에서 눌러 보기' tries it as a guest would, then
+  // comes back here. While the rows are chosen, every row is shown instead.
   const buttonSheet = panel.querySelector('[data-mode="gallery-button"]');
   const looks = buttonSheet.querySelector('.edit-looks');
   const motion = buttonSheet.querySelector('.edit-motion');
+  const arrangement = buttonSheet.querySelector('.edit-arrange');
+  const rowWays = arrangement.querySelector('.edit-row-ways');
+  const rowChoices = arrangement.querySelector('.edit-rows');
   const buttonHint = buttonSheet.querySelector('[data-button-hint]');
   // A motion this browser cannot draw is left out, rather than offered and not working.
   const eases = galleryEases.filter(([, , , curve]) => CSS.supports('transition-timing-function', curve));
-  const motions = { speed: ['gallerySpeed', gallerySpeeds, '--unfold-time', '0.4'], ease: ['galleryEase', eases, '--unfold-ease', 'ease-out'] };
+  const motions = {
+    speed: ['gallerySpeed', gallerySpeeds, '--unfold-time', '0.4'], ease: ['galleryEase', eases, '--unfold-ease', 'ease-out'],
+  };
   if (!galleryButtonNames.has(state.galleryButton)) state.galleryButton = '';
   for (const [setting, choices] of Object.values(motions)) {
     if (!choices.some(([id]) => id === state[setting])) state[setting] = '';
   }
   function applyGalleryButton() {
-    if (state.galleryButton) morePhotos.dataset.look = state.galleryButton;
-    else delete morePhotos.dataset.look;
+    morePhotos.dataset.look = state.galleryButton || usualGalleryButton;
     for (const [setting, choices, variable] of Object.values(motions)) {
       const choice = choices.find(([id]) => id === state[setting]);
       if (choice) photoFold.style.setProperty(variable, choice[3]);
       else photoFold.style.removeProperty(variable);
     }
+    photoRows = state.galleryRows;
+    fitPhotos();
   }
   applyGalleryButton();
-  let buttonTab = 'looks';
+  foldPhotosAtOnce(true); // while editing, every photo is in view, so the button reads 접기
+  let buttonTab = 'arrange';
   function showGalleryButtons() {
     choose(undefined);
-    foldPhotosAtOnce();
+    foldPhotosAtOnce(buttonTab === 'arrange'); // folded as guests first see it, but open while the rows are chosen
     for (const tab of buttonSheet.querySelectorAll('[data-button-tab]')) tab.setAttribute('aria-pressed', tab.dataset.buttonTab === buttonTab);
     looks.hidden = buttonTab !== 'looks';
     motion.hidden = buttonTab !== 'motion';
-    if (buttonTab === 'looks') {
+    arrangement.hidden = buttonTab !== 'arrange';
+    if (buttonTab === 'arrange') {
+      fillRows();
+    } else if (buttonTab === 'looks') {
       fillLooks();
       buttonHint.textContent = "손님 화면에서 누르면 사진이 펼쳐지고, 같은 모양의 '접기' 버튼으로 바뀌어요.";
     } else {
@@ -914,9 +1385,52 @@ if (new URLSearchParams(location.search).has('edit')) {
       buttonHint.textContent = '펼칠 때와 접을 때 모두 이 속도와 움직임으로 움직여요.';
     }
     makeRoom(); // the taller panel needs its room below the page before the page can scroll that far
-    const box = morePhotos.getBoundingClientRect();
-    scrollTo({ top: scrollY + box.bottom + 24 - (innerHeight - panel.offsetHeight), behavior: 'smooth' });
+    // The rows are shown from the first down; the button, just above the panel (with every photo in view, there is none).
+    const box = (buttonTab === 'arrange' || morePhotos.hidden ? photoFold : morePhotos).getBoundingClientRect();
+    const by = buttonTab === 'arrange' ? box.top - 16 : box.bottom + 24 - (innerHeight - panel.offsetHeight);
+    scrollTo({ top: scrollY + by, behavior: 'smooth' });
   }
+  // How many photos each row holds, from the top, until every photo has its place; a row not yet chosen holds 2.
+  function rowsFor(sizes) {
+    const rows = [];
+    for (let left = gallery.children.length; left > 0; left -= rows.at(-1)) rows.push(sizes[rows.length] || 2);
+    return rows;
+  }
+  function fillRows() {
+    const inRows = state.galleryRows.length > 0;
+    for (const way of rowWays.children) way.setAttribute('aria-pressed', (way.dataset.way === 'rows') === inRows);
+    rowChoices.hidden = !inRows;
+    rowChoices.replaceChildren(...state.galleryRows.map((size, row) => {
+      const line = document.createElement('div');
+      line.className = 'edit-row';
+      line.setAttribute('role', 'group');
+      line.setAttribute('aria-label', `${row + 1}행`);
+      line.innerHTML = `<span>${row + 1}행</span>` + rowSizes.map(choice =>
+        `<button type="button" data-row="${row}" data-size="${choice}" aria-pressed="${choice === size}">${choice}장</button>`).join('');
+      return line;
+    }));
+    if (!inRows) buttonHint.textContent = "사진이 제 모양대로 두 줄에 엇갈려 쌓여 있어요. '행마다 정하기'를 고르면 행마다 2장이나 3장씩 놓을 수 있어요.";
+    else buttonHint.textContent = '한 행의 사진은 높이를 맞추고, 사진 모양대로 너비를 나눠요. ' + (morePhotos.hidden
+      ? "사진이 모두 한 번에 보여서 손님 화면에 '더보기' 버튼이 나오지 않아요."
+      : "손님은 처음에 위쪽 두 행까지만 보고, '더보기'로 나머지를 펼쳐요.");
+  }
+  function changeRows(rows) {
+    state.galleryRows = rows;
+    save();
+    applyGalleryButton();
+    fillRows();
+  }
+  rowWays.addEventListener('click', event => {
+    const way = event.target.closest('[data-way]');
+    if (way) changeRows(way.dataset.way === 'rows' ? rowsFor(state.galleryRows) : []);
+  });
+  rowChoices.addEventListener('click', event => {
+    const choice = event.target.closest('[data-size]');
+    if (!choice) return;
+    const sizes = [...state.galleryRows];
+    sizes[choice.dataset.row] = Number(choice.dataset.size);
+    changeRows(rowsFor(sizes)); // a row holding more or fewer can leave a row more or fewer below
+  });
   function fillMotion() {
     for (const [kind, [setting, choices, , usual]] of Object.entries(motions)) {
       const current = state[setting] || usual;
@@ -936,7 +1450,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     // Each look is drawn on what lies behind the button, in its colour and its (perhaps newly chosen) lettering.
     const behind = getComputedStyle(morePhotos.closest('.gallery')).backgroundColor;
     const button = getComputedStyle(morePhotos);
-    const current = state.galleryButton || galleryButtons[0][0];
+    const current = state.galleryButton || usualGalleryButton;
     looks.replaceChildren(...galleryButtons.map(([id]) => {
       const choice = document.createElement('button');
       choice.type = 'button';
@@ -958,7 +1472,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     buttonTab = tab.dataset.buttonTab;
     showGalleryButtons();
   });
-  for (const list of [looks, ...motion.querySelectorAll('[data-motion]')]) {
+  for (const list of [looks, ...buttonSheet.querySelectorAll('[data-motion]')]) {
     list.addEventListener('click', event => {
       const choice = event.target.closest('[data-choice]');
       if (!choice) return;
@@ -980,16 +1494,28 @@ if (new URLSearchParams(location.search).has('edit')) {
     if (backTo) open(backTo);
     backTo = undefined;
   });
-  // While editing, the button opens its choices instead of the photos; while they are open, it only shows its look.
+  // While editing, a tap on the button chooses it instead of opening the photos; while the choices are open, it only shows its look.
   // A press from the keyboard reaching a photo (see invitation.js) opens nothing either.
   morePhotos.closest('.gallery').addEventListener('click', event => {
     if (previewing()) return;
     if (root.classList.contains('edit-choosing-button')) event.stopPropagation();
     else if (event.target.closest('.more-photos')) {
       event.stopPropagation();
-      if (event.isTrusted) open('gallery-button');
+      if (event.isTrusted && !carried) choose(morePhotos);
     }
   }, true);
+  // A gear beside the hint above the photos opens these choices too, starting with how the photos are laid out.
+  const gallerySettings = document.createElement('button');
+  gallerySettings.type = 'button';
+  gallerySettings.className = 'gallery-settings';
+  gallerySettings.title = '갤러리 설정';
+  gallerySettings.setAttribute('aria-label', '갤러리 설정');
+  gallerySettings.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.34 10.03L21.89 10.52 21.89 13.48 19.34 13.97 18.58 15.80 20.04 17.95 17.95 20.04 15.80 18.58 13.97 19.34 13.48 21.89 10.52 21.89 10.03 19.34 8.20 18.58 6.05 20.04 3.96 17.95 5.42 15.80 4.66 13.97 2.11 13.48 2.11 10.52 4.66 10.03 5.42 8.20 3.96 6.05 6.05 3.96 8.20 5.42 10.03 4.66 10.52 2.11 13.48 2.11 13.97 4.66 15.80 5.42 17.95 3.96 20.04 6.05 18.58 8.20Z M15.3 12A3.3 3.3 0 1 0 8.7 12 3.3 3.3 0 1 0 15.3 12Z"/></svg>';
+  gallerySettings.addEventListener('click', () => {
+    buttonTab = 'arrange';
+    open('gallery-button');
+  });
+  orderHint.after(gallerySettings);
 
   // Story pictures: each can be swapped for a photo from this device. Like added fonts,
   // the photos are kept in the browser's cache storage, one set per edition.
@@ -1078,7 +1604,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
   panel.querySelector('[data-reset]').addEventListener('click', async () => {
     const sure = await ask('처음부터 다시 할까요?',
-      '이 시안에서 고친 문구, 글꼴, 글자 크기, 색상, 사진 순서, 갤러리 버튼, 사진이 모두 처음대로 돌아가요. 지운 내용은 되살릴 수 없어요.', '모두 지우기');
+      '이 시안에서 고친 문구, 폰트, 글자 크기, 색상, 사진 순서, 갤러리 설정, 사진이 모두 처음대로 돌아가요. 지운 내용은 되살릴 수 없어요.', '모두 지우기');
     if (!sure) return;
     await clearEdits();
     location.reload();
@@ -1086,10 +1612,69 @@ if (new URLSearchParams(location.search).has('edit')) {
   panel.querySelector('[data-leave]').addEventListener('click', async () => {
     if ((await gatherEdits({ [theme]: state })).names.includes(theme)) {
       const sure = await ask('편집 모드를 종료할까요?',
-        "지금까지 설정한 문구, 글꼴, 글자 크기, 색상, 사진이 전부 초기화돼요. 아직 보내지 않았다면 먼저 '보내기'를 눌러 주세요.", '종료하기');
+        "지금까지 설정한 문구, 폰트, 글자 크기, 색상, 사진이 전부 초기화돼요. 아직 보내지 않았다면 먼저 '보내기'를 눌러 주세요.", '종료하기');
       if (!sure) return;
     }
     await clearEdits();
     location.href = location.pathname;
+  });
+
+  // Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y; ⌘ on a Mac): the page goes back to, or forward to, how the edits were then.
+  // Swapped story photos and added font files stay as they are.
+  lastSaved = JSON.stringify(state);
+  function showState() {
+    for (const element of editables) {
+      writeText(element, state.text[element.dataset.edit] ?? originals.get(element));
+      applyParts(element);
+      applySize(element);
+      applyFont(element);
+      applyColors(element);
+    }
+    drawnWords.forEach(applySize);
+    drawnWords.forEach(applyColors);
+    for (const count of dayCounts) {
+      applySize(count);
+      applyFont(count);
+      applyColors(count);
+    }
+    movables.forEach(applyMove);
+    applyFonts();
+    applyPalette();
+    applyScheme();
+    applyGalleryButton();
+    applyPhotoOrder();
+    pick();
+    placeTools();
+    const mode = [...panel.querySelectorAll('[data-mode]')].find(part => !part.hidden)?.dataset.mode;
+    if (mode === 'style') showStyle();
+    else if (mode === 'colors') showColors();
+    else if (mode === 'gallery-button') {
+      fillLooks();
+      fillMotion();
+      fillRows();
+    }
+  }
+  function step(from, to) {
+    if (!from.length) {
+      tell(from === undoSteps ? '되돌릴 내용이 없어요.' : '다시 할 내용이 없어요.', 2500);
+      return;
+    }
+    to.push(lastSaved);
+    lastSaved = from.pop();
+    lastRun = undefined;
+    for (const name of Object.keys(state)) delete state[name];
+    Object.assign(state, JSON.parse(lastSaved));
+    localStorage.setItem(storageKey, lastSaved);
+    showState();
+    tell(from === undoSteps ? '되돌렸어요.' : '다시 했어요.', 2500);
+  }
+  document.addEventListener('keydown', event => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || previewing() || dialog.open) return;
+    // Keys read by their place too, so a Korean keyboard layout still counts as z and y.
+    const letter = /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : { KeyZ: 'z', KeyY: 'y' }[event.code];
+    if (letter === 'z' && !event.shiftKey) step(undoSteps, redoSteps);
+    else if (letter === 'z' || letter === 'y') step(redoSteps, undoSteps);
+    else return;
+    event.preventDefault();
   });
 }

@@ -1,5 +1,7 @@
 'use strict';
 
+// As in the invitation the couple pointed to, each part of the letter rises into place as a whole once its top is
+// a fifth of the way up the screen, and stays. The parts already in view rise as the opening lifts.
 function revealAsRead(letter) {
   if (!('IntersectionObserver' in window)) return;
 
@@ -11,19 +13,28 @@ function revealAsRead(letter) {
     for (const entry of entries) {
       if (entry.isIntersecting) show(entry.target);
     }
-  }, { rootMargin: '0px 0px -8% 0px' });
+  }, { rootMargin: '0px 0px -20% 0px' });
 
-  const targets = letter.querySelectorAll('section h2, .letter-copy, .family, .almanac, .date-ring, .milestone, .keepsake, .photo');
-  for (const item of targets) {
-    // Leave the reader's current page visible on refresh or direct-section entry.
-    if (item.getBoundingClientRect().top < window.innerHeight * .92) continue;
-    item.classList.add('awaiting');
-    observer.observe(item);
-  }
+  const targets = letter.querySelectorAll(':scope > section, .date-ring');
+  for (const item of targets) item.classList.add('awaiting');
+  coverUnveiled.then(() => targets.forEach(item => observer.observe(item)));
   letter.addEventListener('focusin', event => {
     const item = event.target.closest('.awaiting');
     if (item) show(item);
   });
+}
+
+// The share button at the end of the page fades in once half of it is on screen. The page may end before the button
+// comes as far up as the parts of the letter rise at, so it is watched on its own.
+function fadeInAtEnd(button) {
+  if (!button || !('IntersectionObserver' in window)) return;
+  button.classList.add('unseen');
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < .5) return; // the first report comes at once, however little is in view
+    observer.disconnect();
+    button.classList.replace('unseen', 'seen');
+  }, { threshold: .5 });
+  coverUnveiled.then(() => observer.observe(button));
 }
 
 function drawStoryTrail(map) {
@@ -90,4 +101,5 @@ function drawStoryTrail(map) {
 
 const letterBody = document.querySelector('#letter');
 revealAsRead(letterBody);
+fadeInAtEnd(document.querySelector('.share-invite'));
 drawStoryTrail(letterBody.querySelector('.story-map'));
