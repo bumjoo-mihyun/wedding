@@ -1109,7 +1109,6 @@ if (new URLSearchParams(location.search).has('edit')) {
   const originalInks = { ink: themeColor('--ink'), accent: themeColor('--accent') };
   const originalPaper = themeColor('--paper');
   const isClear = color => color === 'transparent' || color === 'rgba(0, 0, 0, 0)';
-  const originalBackgrounds = Object.fromEntries(sections.map(section => [section.id, getComputedStyle(section).backgroundColor]));
   const inkSamples = {};
   const probe = document.body.appendChild(document.createElement('i'));
   for (const name of Object.keys(inkNames)) {
@@ -1148,7 +1147,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   function fillSchemeList() {
     const titleFamily = getComputedStyle(document.querySelector('#letter h2')).fontFamily;
     const plain = { paper: originalPaper, ink: originalInks.ink, accent: originalInks.accent };
-    schemeList.replaceChildren(...[['', '시안 기본', plain], ...schemes].map(([id, name, colors]) => {
+    schemeList.replaceChildren(...[['', '시안 기본', plain], ...schemes].flatMap(([id, name, colors, group]) => {
       const choice = document.createElement('button');
       choice.type = 'button';
       choice.className = 'edit-scheme';
@@ -1162,16 +1161,22 @@ if (new URLSearchParams(location.search).has('edit')) {
       sample.textContent = document.querySelector('#letter h2').textContent.trim();
       sample.style.color = colors.accent;
       sample.style.fontFamily = titleFamily;
-      return choice;
+      if (!group) return [choice];
+      const heading = document.createElement('p');
+      heading.className = 'edit-scheme-group';
+      heading.textContent = group;
+      return [heading, choice];
     }));
   }
   schemeList.addEventListener('click', event => {
-    const choice = event.target.closest('[data-scheme]');
+    const choice = event.target.closest('button[data-scheme]');
     if (!choice) return;
     state.scheme = choice.dataset.scheme;
     save();
     applyScheme();
-    showStyle();
+    for (const button of schemeList.querySelectorAll('button[data-scheme]')) {
+      button.setAttribute('aria-pressed', button === choice);
+    }
   });
 
   const styleChips = panel.querySelector('.edit-chips');
@@ -1186,7 +1191,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     if (styleTab === 'inks') return Object.entries(inkNames).map(([name, label]) => [name, label, state.inks[name] || themeColor(`--${name}`)]);
     const page = state.papers.page || themeColor('--paper');
     return [['page', '전체 바탕', page], ...sections.map(section => {
-      const own = originalBackgrounds[section.id];
+      const own = getComputedStyle(section).backgroundColor;
       return [section.id, sectionName(section), state.papers[section.id] || (isClear(own) ? page : own)];
     })];
   }

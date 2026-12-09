@@ -90,10 +90,34 @@ const fontChoices = [['', ['시안 기본']], ...Object.entries(fontShelves).fla
 const inkNames = { ink: '본문 글씨', accent: '제목·강조' };
 // Colour themes an edition can switch to as a whole. Each sets its page, wording and accent, plus what that
 // edition also needs: a deeper accent, the band behind the story, or a dark colour with the light wording on it.
-// The paler shades (lines, tinted boxes, quieter wording) follow from these in the stylesheet.
+// The stylesheet derives any remaining colours. A fourth field starts a labelled group in the theme picker.
 const colorThemes = {
   original: [
-    ['j1', 'J1 · 연살구', { paper: '#fcd4cc', ink: '#4a3034', accent: '#bf4469', deep: '#963352' }],
+    ['moon-dark-02', '02 · 먹빛 밤바다',
+      { greeting: '#192335', paper: '#111A2A', card: '#2A3549', accent: '#C6D9EF', ink: '#ECF2FB', quiet: '#C5D2E2', deep: '#FFE0C9' }, '먹빛 밤바다 계열'],
+    ['moon-dark-11', '11 · 한밤의 파도',
+      { greeting: '#101D30', paper: '#090F1C', card: '#19273B', accent: '#F4F1E9', ink: '#F0F3F8', quiet: '#B7C5D6', deep: '#D5E6FA' }],
+    ['moon-dark-12', '12 · 달빛 물결',
+      { greeting: '#20314B', paper: '#142339', card: '#354E70', accent: '#FFD6BE', ink: '#F7F3F2', quiet: '#D0DDEC', deep: '#FFE6CE' }],
+    ['moon-dark-13', '13 · 보랏빛 달그림자',
+      { greeting: '#292841', paper: '#1B1C31', card: '#3C3B56', accent: '#DCCBFA', ink: '#F5F1FA', quiet: '#CBC9E0', deep: '#F7D9DB' }],
+    ['moon-dark-14', '14 · 물안개',
+      { greeting: '#405261', paper: '#334351', card: '#23313E', accent: '#D3E8F1', ink: '#F3F5F6', quiet: '#D3DDE2', deep: '#F6DECF' }],
+    ['moon-dark-15', '15 · 푸른 여울',
+      { greeting: '#173849', paper: '#102733', card: '#234859', accent: '#BDE9E4', ink: '#EAF5F5', quiet: '#C7DCDE', deep: '#FADACB' }],
+    ['moon-dark-05', '05 · 검붉은 노을',
+      { greeting: '#502831', paper: '#341E25', card: '#5D333D', accent: '#FFC8C4', ink: '#FFF0E9', quiet: '#EEC9C7', deep: '#FFD6AA' }, '검붉은 노을 계열'],
+    ['moon-dark-16', '16 · 석류빛 저녁',
+      { greeting: '#652837', paper: '#391D27', card: '#703345', accent: '#FFD7B8', ink: '#FFF0EE', quiet: '#E9C9CE', deep: '#FFE7CD' }],
+    ['moon-dark-17', '17 · 자줏빛 잔영',
+      { greeting: '#4C263F', paper: '#311D31', card: '#59334F', accent: '#E9C8EF', ink: '#FAF0F9', quiet: '#DFC9DF', deep: '#F9D4DA' }],
+    ['moon-dark-18', '18 · 마지막 불빛',
+      { greeting: '#391E24', paper: '#20161A', card: '#45282C', accent: '#F8D397', ink: '#FCF0E5', quiet: '#DEC9C1', deep: '#FFDDB4' }],
+    ['moon-dark-19', '19 · 장밋빛 안개',
+      { greeting: '#65414A', paper: '#573C44', card: '#3C2930', accent: '#F8DCE4', ink: '#FCF2F2', quiet: '#E8D4D5', deep: '#FFE2C8' }],
+    ['moon-dark-20', '20 · 붉은 모래톱',
+      { greeting: '#59302B', paper: '#32201E', card: '#694037', accent: '#FBC7A7', ink: '#FCF2E8', quiet: '#E7CDBF', deep: '#FFE8C6' }],
+    ['j1', 'J1 · 연살구', { paper: '#fcd4cc', ink: '#4a3034', accent: '#bf4469', deep: '#963352' }, '기존 테마'],
     ['j2', 'J2 · 살구 크림', { paper: '#fae6da', ink: '#4a3a33', accent: '#c4566b', deep: '#94404f' }],
     ['j3', 'J3 · 복숭아꽃', { paper: '#f5d1d5', ink: '#47303d', accent: '#b1477d', deep: '#8b3461' }],
     ['j4', 'J4 · 안개 산호', { paper: '#ebcdc7', ink: '#45363a', accent: '#a35360', deep: '#7f3f4a' }],
