@@ -550,7 +550,7 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
   animation: music-guide-fade .22s ease-in-out 2s forwards;
 }
 /* Start the two seconds when the cover can actually be seen. */
-body:has(> .opening) .music-guide { display: none; }
+body:has(> .opening, .cover:not(.unveiled)) .music-guide { display: none; }
 .music-guide-arrow {
   position: absolute; left: calc(50% - 4px); top: calc(50% - 5px);
   width: 8px; height: 10px; overflow: visible;
