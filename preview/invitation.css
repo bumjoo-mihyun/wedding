@@ -531,15 +531,11 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 }
 /* Clear the two printed rules in the camellia cover corner. */
 .camellia .music-toggle { margin-top: 12px; margin-right: 10px; }
-/* Paint the shadow on each moving bar so it stays attached as the bars scale. */
+/* Match the music glyph to the ink on the two light covers. */
+.camellia:not([data-scheme]) .music-toggle { color: #414b38; }
+.postcard:not([data-scheme]) .music-toggle { color: #284d5b; }
+:is(.camellia, .postcard)[data-scheme] .music-toggle { color: var(--ink); }
 :is(.camellia, .postcard) .music-face { filter: none; }
-:is(.camellia, .postcard) .music-bars i {
-  box-shadow: 0 0 0 1px #28363be6, 0 2px 3px 1px #182529a6;
-}
-:is(.camellia, .postcard) .music-toggle[aria-pressed="false"]:not([data-ready]) .music-face::before {
-  content: "▶︎"; margin: 0; border: 0; font: 13px/1 Arial, sans-serif;
-  text-shadow: -1px 0 #28363b, 1px 0 #28363b, 0 -1px #28363b, 0 1px #28363b, 0 2px 3px #182529;
-}
 @media (prefers-reduced-motion: no-preference) {
   .music-toggle[aria-pressed="true"] .music-bars i {
     animation-name: music-pulse; animation-duration: .72s; animation-direction: alternate;
