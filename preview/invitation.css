@@ -512,12 +512,15 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
   pointer-events: none;
 }
 .music-toggle {
-  pointer-events: auto; flex: none; width: 44px; height: 44px; margin-top: 3px;
+  position: relative; pointer-events: auto; flex: none; width: 44px; height: 44px;
+  margin: var(--button-top, 3px) var(--button-right, 0px) 0 0;
   display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
   color: #fff5ec; background: transparent; touch-action: manipulation;
 }
 .music-face {
   width: 34px; height: 34px; display: grid; place-items: center;
+}
+.music-face, .music-guide-arrow {
   filter: drop-shadow(0 1px 1px #18101a) drop-shadow(0 0 2px #18101a99);
 }
 .music-bars { height: 15px; display: flex; align-items: center; gap: 2px; }
@@ -527,21 +530,41 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 .music-bars i:nth-child(4) { height: 83%; animation-delay: -.52s; }
 .music-toggle[aria-pressed="false"]:not([data-ready]) .music-bars { display: none; }
 .music-toggle[aria-pressed="false"]:not([data-ready]) .music-face::before {
-  content: ""; margin-left: 2px; border-block: 5px solid transparent; border-left: 8px solid currentColor;
+  content: ""; border-block: 5px solid transparent; border-left: 8px solid currentColor;
 }
 /* Clear the two printed rules in the camellia cover corner. */
-.camellia .music-toggle { margin-top: 12px; margin-right: 10px; }
+.camellia .music-toggle { --button-top: 12px; --button-right: 10px; }
 /* Match the music glyph to the ink on the two light covers. */
 .camellia:not([data-scheme]) .music-toggle { color: #414b38; }
 .postcard:not([data-scheme]) .music-toggle { color: #284d5b; }
 :is(.camellia, .postcard)[data-scheme] .music-toggle { color: var(--ink); }
-:is(.camellia, .postcard) .music-face { filter: none; }
+:is(.camellia, .postcard) :is(.music-face, .music-guide-arrow) { filter: none; }
 @media (prefers-reduced-motion: no-preference) {
   .music-toggle[aria-pressed="true"] .music-bars i {
     animation-name: music-pulse; animation-duration: .72s; animation-direction: alternate;
     animation-timing-function: ease-in-out; animation-iteration-count: infinite;
   }
 }
+.music-guide {
+  position: absolute; inset: 0; pointer-events: none;
+  animation: music-guide-fade .22s ease-in-out 2s forwards;
+}
+/* Start the two seconds when the cover can actually be seen. */
+body:has(> .opening) .music-guide { display: none; }
+.music-guide-arrow {
+  position: absolute; left: calc(50% - 4px); top: calc(50% - 5px);
+  width: 8px; height: 10px; overflow: visible;
+}
+.music-guide-label {
+  position: absolute; top: calc(var(--label-top) - 6px - var(--button-top, 3px));
+  right: calc(var(--label-right) - 8px - var(--button-right, 0px)); padding: 0 4px;
+  background: transparent; white-space: nowrap; letter-spacing: -.025em;
+  font: 500 var(--label-font)/1.12 -apple-system, "Apple SD Gothic Neo", sans-serif;
+}
+.music-guide-label b { font: normal .82em Arial, sans-serif; }
+@keyframes music-guide-fade { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .music-guide { animation-duration: 1ms; } }
+
 @keyframes music-pulse { from { transform: scaleY(.4); } to { transform: scaleY(1); } }
 
 /* Edit mode (?edit) */
