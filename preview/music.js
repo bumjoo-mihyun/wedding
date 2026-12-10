@@ -31,26 +31,25 @@
   }
   async function play() {
     if (off || !audio.paused || document.querySelector('.phone-frame[open]')) return;
-    needsTap = false;
     try {
       if (audio.error) audio.load();
       const started = audio.play();
-      display('ready');
+      if (!needsTap) display('ready');
       await started;
     } catch (error) {
       if (error.name === 'AbortError' || off) return;
       needsTap = error.name === 'NotAllowedError';
-      display(needsTap ? 'ready' : 'off');
+      display('off');
     }
   }
   audio.addEventListener('playing', () => {
     if (!audio.paused) { needsTap = false; display('playing'); }
   });
   audio.addEventListener('waiting', () => {
-    if (!audio.paused) display('ready');
+    if (!audio.paused && !needsTap) display('ready');
   });
   audio.addEventListener('pause', () => {
-    if (audio.paused) display(needsTap && !off ? 'ready' : 'off');
+    if (audio.paused) display('off');
   });
   for (const event of ['ended', 'error']) audio.addEventListener(event, () => display('off'));
   button.addEventListener('click', () => {
@@ -63,11 +62,12 @@
       audio.pause();
     }
   });
-  // A blocked first play can start on a tap anywhere on the invitation.
-  // The music button handles its own tap, so it can never toggle twice.
-  document.addEventListener('click', event => {
+  function playAfterGesture(event) {
     if (needsTap && event.isTrusted && !button.contains(event.target)) play();
-  }, true);
+  }
+  // Safari may deliver a touch on the cover without a corresponding click.
+  document.addEventListener('touchend', playAfterGesture, { capture: true, passive: true });
+  document.addEventListener('click', playAfterGesture, true);
 
   function resume() {
     readPreference();
