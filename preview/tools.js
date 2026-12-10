@@ -4,6 +4,8 @@
   // On a computer, show this page in a phone-sized frame. The button is hidden on narrow screens.
   const editing = new URLSearchParams(location.search).has('edit');
   document.querySelector('[data-phone]').addEventListener('click', () => {
+    // The mobile preview runs its own player while its dialog is open.
+    document.querySelector('audio[data-bgm]')?.pause();
     const frame = document.createElement('dialog');
     frame.className = 'phone-frame';
     frame.innerHTML = '<button type="button" class="phone-close" aria-label="모바일 화면 닫기">×</button><iframe title="모바일 화면"></iframe>';
@@ -12,6 +14,7 @@
       frame.remove();
       // Edits made inside the frame were saved; reload so this page shows them too.
       if (editing) location.reload();
+      else document.dispatchEvent(new Event('wedding-phone-closed'));
     };
     frame.querySelector('.phone-close').addEventListener('click', shut);
     frame.addEventListener('close', shut); // Esc

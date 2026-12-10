@@ -1,0 +1,71 @@
+'use strict';
+
+{
+  const audio = document.querySelector('audio[data-bgm]');
+  const dock = document.createElement('div');
+  dock.className = 'music-dock';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'music-toggle';
+  button.setAttribute('aria-label', '배경음악');
+  button.innerHTML = '<span class="music-face" aria-hidden="true"><span class="music-bars"><i></i><i></i><i></i><i></i></span></span>';
+  dock.append(button);
+  audio.after(dock);
+
+  const preference = 'wedding-music-off';
+  let off = false;
+  let needsTap = false;
+  function readPreference() {
+    try { off = sessionStorage.getItem(preference) === '1'; } catch {}
+  }
+  function remember(value) {
+    off = value;
+    try {
+      if (off) sessionStorage.setItem(preference, '1');
+      else sessionStorage.removeItem(preference);
+    } catch {}
+  }
+  function display(playing) {
+    button.setAttribute('aria-pressed', String(playing));
+    button.title = playing ? '배경음악 끄기' : '배경음악 켜기';
+  }
+  async function play() {
+    if (off || !audio.paused || document.querySelector('.phone-frame[open]')) return;
+    needsTap = false;
+    try {
+      if (audio.error) audio.load();
+      await audio.play();
+    } catch (error) {
+      needsTap = error.name === 'NotAllowedError' && !off;
+    }
+  }
+  audio.addEventListener('playing', () => { needsTap = false; display(true); });
+  for (const event of ['pause', 'waiting', 'ended', 'error']) {
+    audio.addEventListener(event, () => display(false));
+  }
+  button.addEventListener('click', () => {
+    if (audio.paused) {
+      remember(false);
+      play();
+    } else {
+      remember(true);
+      needsTap = false;
+      audio.pause();
+    }
+  });
+  // A blocked first play can start on a tap anywhere on the invitation.
+  // The music button handles its own tap, so it can never toggle twice.
+  document.addEventListener('click', event => {
+    if (needsTap && event.isTrusted && !button.contains(event.target)) play();
+  }, true);
+
+  function resume() {
+    readPreference();
+    if (!off) play();
+  }
+  window.addEventListener('pagehide', () => audio.pause());
+  window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
+  document.addEventListener('wedding-phone-closed', resume);
+  display(false);
+  resume();
+}
