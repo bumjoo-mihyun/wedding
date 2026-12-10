@@ -520,9 +520,6 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
   width: 34px; height: 34px; display: grid; place-items: center;
   filter: drop-shadow(0 1px 1px #18101a) drop-shadow(0 0 2px #18101a99);
 }
-.postcard .music-toggle { color: var(--ink); }
-.postcard .music-face { filter: drop-shadow(0 0 1px var(--paper)); }
-.postcard .music-bars i { width: 2.5px; }
 .music-bars { height: 15px; display: flex; align-items: center; gap: 2px; }
 .music-bars i { width: 2px; border-radius: 2px; height: 70%; background: currentColor; }
 .music-bars i:nth-child(2) { height: 100%; animation-delay: -.34s; }
@@ -531,6 +528,17 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 .music-toggle[aria-pressed="false"]:not([data-ready]) .music-bars { display: none; }
 .music-toggle[aria-pressed="false"]:not([data-ready]) .music-face::before {
   content: ""; margin-left: 2px; border-block: 5px solid transparent; border-left: 8px solid currentColor;
+}
+/* Clear the two printed rules in the camellia cover corner. */
+.camellia .music-toggle { margin-top: 12px; margin-right: 10px; }
+/* Paint the shadow on each moving bar so it stays attached as the bars scale. */
+:is(.camellia, .postcard) .music-face { filter: none; }
+:is(.camellia, .postcard) .music-bars i {
+  box-shadow: 0 0 0 1px #28363be6, 0 2px 3px 1px #182529a6;
+}
+:is(.camellia, .postcard) .music-toggle[aria-pressed="false"]:not([data-ready]) .music-face::before {
+  content: "▶︎"; margin: 0; border: 0; font: 13px/1 Arial, sans-serif;
+  text-shadow: -1px 0 #28363b, 1px 0 #28363b, 0 -1px #28363b, 0 1px #28363b, 0 2px 3px #182529;
 }
 @media (prefers-reduced-motion: no-preference) {
   .music-toggle[aria-pressed="true"] .music-bars i {
