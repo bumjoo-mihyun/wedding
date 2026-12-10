@@ -10,7 +10,6 @@
   button.setAttribute('aria-label', '배경음악');
   button.innerHTML = '<span class="music-face" aria-hidden="true"><span class="music-bars"><i></i><i></i><i></i><i></i></span></span>';
   dock.append(button);
-  audio.after(dock);
 
   const preference = 'wedding-music-off';
   let off = false;
@@ -25,24 +24,35 @@
       else sessionStorage.removeItem(preference);
     } catch {}
   }
-  function display(playing) {
-    button.setAttribute('aria-pressed', String(playing));
-    button.title = playing ? '배경음악 끄기' : '배경음악 켜기';
+  function display(state) {
+    button.toggleAttribute('data-ready', state === 'ready');
+    button.setAttribute('aria-pressed', String(state === 'playing'));
+    button.title = state === 'playing' || !audio.paused ? '배경음악 끄기' : '배경음악 켜기';
   }
   async function play() {
     if (off || !audio.paused || document.querySelector('.phone-frame[open]')) return;
     needsTap = false;
     try {
       if (audio.error) audio.load();
-      await audio.play();
+      const started = audio.play();
+      display('ready');
+      await started;
     } catch (error) {
-      needsTap = error.name === 'NotAllowedError' && !off;
+      if (error.name === 'AbortError' || off) return;
+      needsTap = error.name === 'NotAllowedError';
+      display(needsTap ? 'ready' : 'off');
     }
   }
-  audio.addEventListener('playing', () => { needsTap = false; display(true); });
-  for (const event of ['pause', 'waiting', 'ended', 'error']) {
-    audio.addEventListener(event, () => display(false));
-  }
+  audio.addEventListener('playing', () => {
+    if (!audio.paused) { needsTap = false; display('playing'); }
+  });
+  audio.addEventListener('waiting', () => {
+    if (!audio.paused) display('ready');
+  });
+  audio.addEventListener('pause', () => {
+    if (audio.paused) display(needsTap && !off ? 'ready' : 'off');
+  });
+  for (const event of ['ended', 'error']) audio.addEventListener(event, () => display('off'));
   button.addEventListener('click', () => {
     if (audio.paused) {
       remember(false);
@@ -61,11 +71,12 @@
 
   function resume() {
     readPreference();
-    if (!off) play();
+    if (off) display('off');
+    else play();
   }
   window.addEventListener('pagehide', () => audio.pause());
   window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
   document.addEventListener('wedding-phone-closed', resume);
-  display(false);
   resume();
+  audio.after(dock);
 }
