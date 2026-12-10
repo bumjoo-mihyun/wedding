@@ -13,7 +13,7 @@
 
   const preference = 'wedding-music-off';
   let off = false;
-  let needsTap = false;
+  let autoplayBlocked = false;
   function readPreference() {
     try { off = sessionStorage.getItem(preference) === '1'; } catch {}
   }
@@ -34,19 +34,19 @@
     try {
       if (audio.error) audio.load();
       const started = audio.play();
-      if (!needsTap) display('ready');
+      if (!autoplayBlocked) display('ready');
       await started;
     } catch (error) {
       if (error.name === 'AbortError' || off) return;
-      needsTap = error.name === 'NotAllowedError';
+      autoplayBlocked = error.name === 'NotAllowedError';
       display('off');
     }
   }
   audio.addEventListener('playing', () => {
-    if (!audio.paused) { needsTap = false; display('playing'); }
+    if (!audio.paused) { autoplayBlocked = false; display('playing'); }
   });
   audio.addEventListener('waiting', () => {
-    if (!audio.paused && !needsTap) display('ready');
+    if (!audio.paused && !autoplayBlocked) display('ready');
   });
   audio.addEventListener('pause', () => {
     if (audio.paused) display('off');
@@ -58,20 +58,13 @@
       play();
     } else {
       remember(true);
-      needsTap = false;
+      autoplayBlocked = false;
       audio.pause();
     }
   });
-  function playAfterGesture(event) {
-    if (needsTap && event.isTrusted && !button.contains(event.target)) play();
-  }
-  // Safari may deliver a touch on the cover without a corresponding click.
-  document.addEventListener('touchend', playAfterGesture, { capture: true, passive: true });
-  document.addEventListener('click', playAfterGesture, true);
-
   function resume() {
     readPreference();
-    if (off) display('off');
+    if (off || autoplayBlocked) display('off');
     else play();
   }
   window.addEventListener('pagehide', () => audio.pause());
