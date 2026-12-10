@@ -547,10 +547,11 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 }
 .music-guide {
   position: absolute; inset: 0; pointer-events: none;
-  animation: music-guide-fade .22s ease-in-out 2s forwards;
+  opacity: 1; transition: opacity .6s ease-in-out;
 }
-/* Start the two seconds when the cover can actually be seen. */
-body:has(> .opening, .cover:not(.unveiled)) .music-guide { display: none; }
+/* The cover is unveiled as the intro starts its own fade. */
+body:has(.cover.unveiled) .music-guide { opacity: 0; }
+body:not(:has(> .opening)) .music-guide { display: none; }
 .music-guide-arrow {
   position: absolute; left: calc(50% - 4px); top: calc(50% - 5px);
   width: 8px; height: 10px; overflow: visible;
@@ -562,8 +563,7 @@ body:has(> .opening, .cover:not(.unveiled)) .music-guide { display: none; }
   font: 500 var(--label-font)/1.12 -apple-system, "Apple SD Gothic Neo", sans-serif;
 }
 .music-guide-label b { font: normal .82em Arial, sans-serif; }
-@keyframes music-guide-fade { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .music-guide { animation-duration: 1ms; } }
+@media (prefers-reduced-motion: reduce) { .music-guide { display: none; } }
 
 @keyframes music-pulse { from { transform: scaleY(.4); } to { transform: scaleY(1); } }
 

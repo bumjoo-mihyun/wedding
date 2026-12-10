@@ -26,7 +26,7 @@
     button.removeAttribute('aria-describedby');
   }
   function showGuide() {
-    if (guideShown) return;
+    if (guideShown || !document.querySelector('.opening') || document.querySelector('.cover.unveiled')) return;
     const theme = Object.keys(guideLayouts).find(id => document.body.classList.contains(id));
     if (!theme) return;
     guideShown = true;
@@ -48,7 +48,6 @@
       </g></svg><span class="music-guide-label" id="music-guide-label">오른쪽 위 <b>▶</b>를 누르면 음악이 재생돼요.</span>`;
     button.append(guide);
     button.setAttribute('aria-describedby', 'music-guide-label');
-    guide.addEventListener('animationend', dismissGuide, { once: true });
   }
 
   const preference = 'wedding-music-off';
@@ -109,6 +108,10 @@
     if (off || autoplayBlocked) display('off');
     else play(true);
   }
+  document.addEventListener('wedding-opening-start', () => {
+    if (autoplayBlocked && audio.paused && !off) showGuide();
+  }, { once: true });
+  document.addEventListener('wedding-opening-end', dismissGuide, { once: true });
   window.addEventListener('pagehide', () => { dismissGuide(); audio.pause(); });
   window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
   document.addEventListener('wedding-phone-closed', resume);

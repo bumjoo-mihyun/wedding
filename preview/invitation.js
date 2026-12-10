@@ -137,6 +137,7 @@ else {
     ).join('') + '</span>'
   ).join('') + '</span>';
   document.body.append(opening);
+  document.dispatchEvent(new Event('wedding-opening-start'));
   // The page behind stays still until the opening is gone (the stylesheet stops the rest of the scrolling).
   opening.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
   opening.addEventListener('animationstart', event => {
@@ -145,6 +146,7 @@ else {
   window.setTimeout(() => {
     unveil();
     opening.remove();
+    document.dispatchEvent(new Event('wedding-opening-end'));
   }, 2500);
 }
 
