@@ -558,13 +558,6 @@ body:not(:has(> .opening)) .music-guide { display: none; }
   position: absolute; left: calc(50% - 4px); top: calc(50% - 5px);
   width: 8px; height: 10px; overflow: visible;
 }
-.music-guide-label {
-  position: absolute; top: calc(var(--label-top) - 6px - var(--button-top, 3px));
-  right: calc(var(--label-right) - 8px - var(--button-right, 0px)); padding: 0 4px;
-  background: transparent; white-space: nowrap; letter-spacing: -.025em;
-  font: 500 var(--label-font)/1.12 -apple-system, "Apple SD Gothic Neo", sans-serif;
-}
-.music-guide-label b { font: normal .82em Arial, sans-serif; }
 
 @keyframes music-pulse { from { transform: scaleY(.4); } to { transform: scaleY(1); } }
 
