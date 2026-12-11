@@ -78,6 +78,11 @@ const photoDescriptions = {
 };
 // Every thumbnail is 520px wide; its height lets the gallery hold the photo's own shape before it loads.
 const thumbHeights = { ring: 780, rackets: 780, 'forest-road': 781, camellias: 347, 'garden-sequence': 650, shore: 780, 'sunset-sequence': 650 };
+function galleryPhotoMarkup(photo, description) {
+  return `<button type="button" data-full="../assets/${photo}.webp" data-name="${photo}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
+    <img src="../assets/thumb-${photo}.webp" width="520" height="${thumbHeights[photo]}" alt="${description}" loading="lazy" decoding="async">
+  </button>`;
+}
 const photos = design.photos.map(name => [name, photoDescriptions[name]]);
 const titles = {
   original: ['저희, 결혼합니다', '결혼하는 날', '우리의 이야기', '갤러리'],
@@ -206,10 +211,7 @@ const sections = {
   gallery: `<section id="gallery" class="gallery" aria-labelledby="gallery-title">
     <h2 id="gallery-title">${galleryTitle}</h2>
     <div class="photo-fold"><div class="photographs" id="gallery-edge-check">
-      ${photos.map(([photo, description]) => `
-        <button type="button" data-full="../assets/${photo}.webp" data-name="${photo}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
-          <img src="../assets/thumb-${photo}.webp" width="520" height="${thumbHeights[photo]}" alt="${description}" loading="lazy" decoding="async">
-        </button>`).join('')}
+      ${photos.map(([photo, description]) => galleryPhotoMarkup(photo, description)).join('')}
     </div></div>
     <button type="button" class="more-photos" data-look="03" aria-expanded="false" hidden>더보기</button>
   </section>`,
@@ -400,12 +402,16 @@ function fitPhotos() {
 // a row share by their shapes; a hair less, so a full row never spills onto the next line.
 function fitRows(gap) {
   const photos = [...photographs.children];
+  if (!photos.length) return;
   const box = getComputedStyle(photos[0]);
   const frame = ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight'].reduce((sum, side) => sum + parseFloat(box[side]), 0);
   for (let start = 0, row = 0; start < photos.length; row++) {
     const room = photoRows[row] || 2;
     const inRow = photos.slice(start, start += room);
-    const shapes = inRow.map(({ firstElementChild: picture }) => picture.getAttribute('width') / picture.getAttribute('height'));
+    const shapes = inRow.map(photo => {
+      const picture = photo.querySelector('img');
+      return picture.getAttribute('width') / picture.getAttribute('height');
+    });
     const across = shapes.reduce((sum, shape) => sum + shape) * room / shapes.length;
     const besides = gap * (room - 1) + frame * room;
     inRow.forEach((photo, index) => {
@@ -414,7 +420,7 @@ function fitRows(gap) {
     });
   }
 }
-new ResizeObserver(fitPhotos).observe(photographs.firstElementChild);
+new ResizeObserver(() => requestAnimationFrame(fitPhotos)).observe(photographs);
 function markPhotos(open) {
   photosOpen = open;
   morePhotos.textContent = open ? '접기' : '더보기';
@@ -556,6 +562,7 @@ document.querySelector('.photographs').addEventListener('click', event => {
   viewer.showModal();
   gallery?.destroy();
   const buttons = [...photographs.children];
+  for (const arrow of viewer.querySelectorAll('.previous, .next')) arrow.hidden = buttons.length === 1;
   slides = buttons.map(photo => {
     const thumb = photo.querySelector('img');
     const slide = document.createElement('div');
@@ -576,7 +583,7 @@ document.querySelector('.photographs').addEventListener('click', event => {
     wrapperClass: 'photo-strip',
     slideClass: 'photo-slide',
     initialSlide: buttons.indexOf(button),
-    loop: true,
+    loop: buttons.length > 1,
     loopAdditionalSlides: 1,
     loopPreventsSliding: false,
     shortSwipes: false,

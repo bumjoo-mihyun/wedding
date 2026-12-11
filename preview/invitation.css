@@ -588,6 +588,30 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
   display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px;
   background: #2f2a26d9; color: #f6f1e8; font: 600 13px/1 var(--sans);
 }
+.gallery-pick { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: inherit; }
+.gallery-pick:focus-visible, .gallery-remove:focus-visible { outline: 3px solid #fff; outline-offset: -4px; box-shadow: inset 0 0 0 5px #42372d; }
+.gallery-remove {
+  position: absolute; top: 0; right: 0; z-index: 1; width: 44px; height: 44px; padding: 0; border: 0;
+  background: transparent; color: #fff; cursor: pointer;
+}
+.gallery-remove svg, .unused-photos .photo::after {
+  border-radius: 50%; background: #302c28ec; color: white; box-shadow: 0 1px 4px #0005;
+}
+.gallery-remove svg { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; pointer-events: none; }
+.gallery-shelf { margin: 16px 18px 0; padding: 16px; border-radius: 12px; background: #f6f1e8; color: #39342f; text-align: left; font: 14px/1.5 var(--sans); }
+.gallery-shelf h3 { margin: 0; font: 600 15px/1.5 var(--sans); }
+.gallery-shelf p { margin: 5px 0 0; }
+.unused-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.unused-photos:not(:empty) { margin-top: 10px; }
+.unused-photos .photo { position: relative; padding: 0; border: 0; border-radius: 6px; transform: none; box-shadow: none; cursor: pointer; }
+.unused-photos .photo::after {
+  content: ''; position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; pointer-events: none;
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+  background-position: center; background-repeat: no-repeat; background-size: 12px 2px, 2px 12px;
+}
+.unused-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.unused-photos .gallery-remove, :is(.edit-preview, .edit-choosing-button) :is(.gallery-remove, .gallery-shelf),
+.edit-preview .gallery:not(:has(.photographs > .photo)) { display: none; }
 .edit-order-hint {
   width: fit-content; max-width: calc(100% - 36px); margin: -12px auto 14px; padding: 7px 14px; border-radius: 12px;
   background: #2f2a26d9; color: #f6f1e8; font: 13px/1.5 var(--sans); text-align: center; white-space: pre-line;

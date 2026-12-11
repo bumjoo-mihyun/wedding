@@ -443,7 +443,7 @@ function removeSubmittedEdits(name, saved) {
 }
 
 function loadEdits(name) {
-  const saved = { text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', gallerySpeed: '', galleryEase: '', galleryRows: [], sizes: {}, fonts: {}, colors: {}, backgrounds: {}, formats: {}, parts: {}, galleryUploads: [], inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) };
+  const saved = { text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', gallerySpeed: '', galleryEase: '', galleryRows: [], sizes: {}, fonts: {}, colors: {}, backgrounds: {}, formats: {}, parts: {}, galleryUploads: [], excludedPhotos: [], inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) };
   removePublishedEdits(name, saved);
   for (const [key, move] of Object.entries(appliedMoves[name] || {})) {
     if (String(saved.moves[key]) === String(move)) delete saved.moves[key];
@@ -455,6 +455,14 @@ function loadEdits(name) {
     saved.designVersion = 3;
   }
   return saved;
+}
+
+// Unused uploads stay in this device’s photo list. Only published photos need files in the handoff.
+function includedUploads(saved) {
+  return saved.galleryUploads.filter(photo => !saved.excludedPhotos.includes(photo.id));
+}
+function excludedDesignPhotos(saved, name) {
+  return saved.excludedPhotos.filter(id => submittedEditions[name].photos.includes(id));
 }
 
 // A saved photo order is kept only while it differs from the gallery's own.
@@ -489,7 +497,10 @@ function changeList(saved, pictures, fontName, name) {
   if (lettering) list.push(`표지 글씨 위치 ${lettering}곳`);
   if (shareButtonKey in saved.moves) list.push('공유하기 버튼 위치');
   if (galleryButtonKey in saved.moves) list.push('갤러리 더보기 버튼 위치');
-  if (saved.galleryUploads.length) list.push(`갤러리 사진 추가 ${saved.galleryUploads.length}장`);
+  const uploads = includedUploads(saved);
+  const excluded = excludedDesignPhotos(saved, name);
+  if (uploads.length) list.push(`갤러리 사진 추가 ${uploads.length}장`);
+  if (excluded.length) list.push(`갤러리 사진 제외 ${excluded.length}장`);
   if (saved.photos.length) list.push('사진 순서');
   if (String(saved.galleryRows) !== String(submittedEditions[name].galleryRows || [])) {
     list.push(`갤러리 사진 배치: ${galleryRowsName(saved.galleryRows) || '두 줄로 엇갈려 쌓기'}`);
@@ -539,7 +550,8 @@ async function gatherEdits(open = {}) {
       return [key, `translate: ${x}${unit} ${y}${unit}`];
     })),
     photos: saved.photos,
-    galleryUploads: saved.galleryUploads.map(({ id, name }) => ({ id, file: name })),
+    excludedPhotos: excludedDesignPhotos(saved, name),
+    galleryUploads: includedUploads(saved).map(({ id, name }) => ({ id, file: name })),
     galleryRows: galleryRowsName(saved.galleryRows) || (submittedEditions[name].galleryRows ? '두 줄로 엇갈려 쌓기' : '시안 기본 (두 줄로 엇갈려 쌓기)'),
     galleryButton: galleryButtonNames.get(saved.galleryButton) || '시안 기본',
     gallerySpeed: gallerySpeedNames.get(saved.gallerySpeed) || '시안 기본',
@@ -551,7 +563,7 @@ async function gatherEdits(open = {}) {
     summary: drafts.map(draft => `${editions[draft.name]}: ${draft.list.join(', ')}`),
     text: drafts.length ? `[청첩장 고친 내용 · ${report.map(draft => draft.edition).join(' · ')}]\n${JSON.stringify(report, null, 2)}` : '',
     files: [
-      drafts.some(draft => draft.pictures.length || draft.saved.galleryUploads.length) && '사진 파일',
+      drafts.some(draft => draft.pictures.length || includedUploads(draft.saved).length) && '사진 파일',
       drafts.some(({ saved }) => [saved.titleFont, saved.bodyFont, ...Object.values(saved.fonts), ...Object.values(saved.parts).flat().map(part => part.font || '')]
         .some(id => id.startsWith('upload-'))) && '직접 넣은 폰트 파일',
     ].filter(Boolean).join('과 '),

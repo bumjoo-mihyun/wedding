@@ -1374,7 +1374,38 @@ if (new URLSearchParams(location.search).has('edit')) {
   const originalOrder = Array.from(gallery.children, photo => photo.dataset.name);
   const galleryCache = 'wedding-gallery:' + theme;
   let clearing = false;
-  const uploadButtons = new Map();
+  const shelf = document.createElement('section');
+  shelf.className = 'gallery-shelf';
+  shelf.setAttribute('aria-labelledby', 'unused-photo-title');
+  shelf.innerHTML = '<h3 id="unused-photo-title">갤러리에 없는 사진</h3><p>모든 사진이 갤러리에 있어요.</p><div class="unused-photos"></div>';
+  morePhotos.after(shelf);
+  const unused = shelf.querySelector('.unused-photos');
+  const cards = new Map();
+  function makeCard(button) {
+    const card = document.createElement('div');
+    const id = button.dataset.name;
+    card.dataset.name = id;
+    if (button.dataset.full) card.dataset.full = button.dataset.full;
+    card.className = button.className;
+    button.className = 'gallery-pick';
+    button.removeAttribute('data-name');
+    button.style.removeProperty('width');
+    button.style.removeProperty('grid-row-end');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'gallery-remove';
+    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.5 7.5l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    remove.setAttribute('aria-label', button.querySelector('img').alt + ' 갤러리에서 빼기');
+    card.append(button, remove);
+    cards.set(id, card);
+  }
+  for (const button of [...gallery.children]) makeCard(button);
+  for (const [id, description] of Object.entries(photoDescriptions)) {
+    if (cards.has(id)) continue;
+    const template = document.createElement('template');
+    template.innerHTML = galleryPhotoMarkup(id, description);
+    makeCard(template.content.firstElementChild);
+  }
   function uploadedButton({ id, name, width, height }) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -1394,24 +1425,38 @@ if (new URLSearchParams(location.search).has('edit')) {
     return button;
   }
   function applyPhotoOrder() {
-    const active = new Set(state.galleryUploads.map(photo => photo.id));
-    for (const button of gallery.querySelectorAll('[data-upload]')) {
-      if (!active.has(button.dataset.name)) {
-        if (chosen === button) choose(undefined);
-        button.remove();
+    const uploads = state.galleryUploads.map(photo => photo.id);
+    for (const photo of state.galleryUploads) {
+      if (!cards.has(photo.id)) makeCard(uploadedButton(photo));
+    }
+    const available = new Set([...Object.keys(photoDescriptions), ...uploads]);
+    const included = new Set([...state.photos, ...originalOrder, ...uploads].filter(id =>
+      available.has(id) && !state.excludedPhotos.includes(id)));
+    if (chosen && isPhoto(chosen) && !included.has(chosen.dataset.name)) choose(undefined);
+    for (const [id, card] of cards) {
+      if (!available.has(id)) { card.remove(); continue; }
+      const pick = card.querySelector('.gallery-pick');
+      const label = card.querySelector('img').alt;
+      if (!included.has(id)) {
+        pick.setAttribute('aria-label', label + ' 갤러리에 넣기');
+        pick.removeAttribute('aria-haspopup');
+        if (card.parentElement !== unused) {
+          card.style.removeProperty('width');
+          card.style.removeProperty('grid-row-end');
+          unused.append(card);
+        }
+      } else {
+        pick.setAttribute('aria-label', label + ', 전체 화면으로 보기');
+        pick.setAttribute('aria-haspopup', 'dialog');
       }
     }
-    for (const photo of state.galleryUploads) {
-      if (!uploadButtons.has(photo.id)) uploadButtons.set(photo.id, uploadedButton(photo));
-      const button = uploadButtons.get(photo.id);
-      if (button.parentNode !== gallery) gallery.append(button);
+    let index = 0;
+    for (const id of included) {
+      const card = cards.get(id);
+      const slot = gallery.children[index++];
+      if (slot !== card) gallery.insertBefore(card, slot || null);
     }
-    const order = state.photos.length ? state.photos : originalOrder;
-    const rank = photo => {
-      const place = order.indexOf(photo.dataset.name);
-      return place < 0 ? Infinity : place;
-    };
-    gallery.append(...[...gallery.children].sort((a, b) => rank(a) - rank(b)));
+    shelf.querySelector('p').hidden = unused.childElementCount > 0;
   }
   applyPhotoOrder();
   // Photos laid out in rows take their widths from the others in their row, so a new order lays them out again.
@@ -1423,6 +1468,31 @@ if (new URLSearchParams(location.search).has('edit')) {
     save();
   }
   if (state.photos.length && state.photos.join() === originalOrder.join()) savePhotoOrder();
+  function changePhotoMembership(card, include) {
+    const id = card.dataset.name;
+    const order = Array.from(gallery.children, item => item.dataset.name).filter(name => name !== id);
+    if (include) order.push(id);
+    const previous = { photos: state.photos, excludedPhotos: state.excludedPhotos, galleryRows: state.galleryRows };
+    state.photos = order.join() === originalOrder.join() ? [] : order;
+    state.excludedPhotos = include ? state.excludedPhotos.filter(name => name !== id) : [...state.excludedPhotos, id];
+    if (include && state.galleryRows.length && state.galleryRows.reduce((sum, size) => sum + size, 0) < order.length) {
+      state.galleryRows = rowsFor(state.galleryRows, order.length);
+    }
+    try { save(); }
+    catch {
+      Object.assign(state, previous);
+      tell('변경을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+      return;
+    }
+    applyPhotoOrder();
+    applyGalleryButton();
+    card.querySelector('.gallery-pick').focus({ preventScroll: true });
+    tell(include ? '갤러리 마지막에 넣었어요.' : '갤러리에서 뺐어요. 아래 목록에서 다시 넣을 수 있어요.');
+  }
+  unused.addEventListener('click', event => {
+    const pick = event.target.closest('.gallery-pick');
+    if (pick) changePhotoMembership(pick.parentElement, true);
+  });
   let drag;
   let dragged = false;
   function startDrag() {
@@ -1454,7 +1524,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
   gallery.addEventListener('pointerdown', event => {
     const photo = event.target.closest('[data-name]');
-    if (!photo || !event.isPrimary || event.button !== 0 || previewing()) return;
+    if (event.target.closest('.gallery-remove') || !photo || !event.isPrimary || event.button !== 0 || previewing()) return;
     dragged = false;
     drag = { photo, id: event.pointerId, x: event.clientX, y: event.clientY, mouse: event.pointerType === 'mouse' };
     if (!drag.mouse) drag.timer = setTimeout(startDrag, 300);
@@ -1489,7 +1559,8 @@ if (new URLSearchParams(location.search).has('edit')) {
     if (previewing()) return;
     event.stopPropagation(); // Choose the photo instead of opening the full-screen viewer.
     const photo = event.target.closest('[data-name]');
-    if (photo && !dragged) choose(photo);
+    if (photo && event.target.closest('.gallery-remove')) changePhotoMembership(photo, false);
+    else if (photo && !dragged) choose(photo);
     dragged = false;
   }, true);
 
@@ -1561,7 +1632,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     const inRows = state.galleryRows.length > 0;
     for (const way of rowWays.children) way.setAttribute('aria-pressed', (way.dataset.way === 'rows') === inRows);
     rowChoices.hidden = !inRows;
-    rowChoices.replaceChildren(...state.galleryRows.map((size, row) => {
+    rowChoices.replaceChildren(...(inRows ? rowsFor(state.galleryRows) : []).map((size, row) => {
       const line = document.createElement('div');
       line.className = 'edit-row';
       line.setAttribute('role', 'group');
@@ -1722,7 +1793,7 @@ if (new URLSearchParams(location.search).has('edit')) {
         }
         applyPhotoOrder();
         applyGalleryButton();
-        const first = uploadButtons.get(added[0].id);
+        const first = cards.get(added[0].id);
         first.scrollIntoView({ block: 'center' });
         choose(first);
       }
