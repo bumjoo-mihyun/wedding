@@ -115,6 +115,7 @@
     play();
   }
   document.addEventListener('scroll', retryOnInteraction, { passive: true });
+  document.addEventListener('touchstart', retryOnInteraction, { passive: true, capture: true });
   document.addEventListener('touchend', retryOnInteraction, { passive: true, capture: true });
   document.addEventListener('click', retryOnInteraction, true);
   document.addEventListener('wedding-opening-start', () => {
