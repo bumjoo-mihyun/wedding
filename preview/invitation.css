@@ -560,7 +560,6 @@ body:not(:has(> .opening)) .music-guide { display: none; }
   font: 500 var(--label-font)/1.12 -apple-system, "Apple SD Gothic Neo", sans-serif;
 }
 .music-guide-label b { font: normal .82em Arial, sans-serif; }
-@media (prefers-reduced-motion: reduce) { .music-guide { display: none; } }
 
 @keyframes music-pulse { from { transform: scaleY(.4); } to { transform: scaleY(1); } }
 
