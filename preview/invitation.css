@@ -461,6 +461,12 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
   .unveiled.photo-ready .negative img { animation: film-exposure 1.2s ease-out; }
   .unveiled .negative p { animation: letter-rise .72s ease-out .32s backwards; }
   .forest-cover.unveiled.photo-ready .forest-heading { animation: letter-rise .9s ease-out; }
+  /* Edit mode can try another speed and motion through these two. */
+  .photo-fold:is(.unfolding, .refolding) {
+    transition: height var(--unfold-time, .4s) var(--unfold-ease, cubic-bezier(.3,.6,.2,1)), --fade var(--unfold-time, .4s) ease-out;
+  }
+}
+@media screen {
   .waypoint { transition: background-color .22s ease-out; }
   /* Each part of the letter rises 60px into place and fades in over 0.9s, easing out (see reading.js). */
   .awaiting:not(:focus-within) { opacity: 0; translate: 0 60px; }
@@ -468,10 +474,6 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
   /* The share button at the end fades in, in the same time and easing, without moving (see reading.js). */
   .share-invite.unseen:not(:focus-within) { opacity: 0; }
   .share-invite.seen { transition: opacity .9s cubic-bezier(.25, 1, .5, 1); }
-  /* Edit mode can try another speed and motion through these two. */
-  .photo-fold:is(.unfolding, .refolding) {
-    transition: height var(--unfold-time, .4s) var(--unfold-ease, cubic-bezier(.3,.6,.2,1)), --fade var(--unfold-time, .4s) ease-out;
-  }
   .date-ring.awaiting { opacity: 1; translate: none; }
   .date-ring.awaiting path { stroke-dashoffset: 1; }
   .date-ring.arrived path { transition: stroke-dashoffset .9s ease-out; }
@@ -486,8 +488,6 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 }
 @keyframes film-exposure { from { opacity: .18; filter: sepia(.65); } }
 @media (prefers-reduced-motion: reduce) {
-  .waypoint { background: var(--trail-color); }
-  .opening { display: none; }
   .opening, .opening-words i { animation: none; }
 }
 

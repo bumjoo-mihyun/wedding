@@ -50,7 +50,7 @@ function drawStoryTrail(map) {
     const box = map.getBoundingClientRect();
     const readingLine = window.innerHeight * .58 - box.top;
     const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-    const depth = reducedMotion.matches || atBottom ? box.height : Math.max(0, Math.min(box.height, readingLine));
+    const depth = atBottom ? box.height : Math.max(0, Math.min(box.height, readingLine));
     clip.setAttribute('height', depth);
     markers.forEach((marker, i) => marker.classList.toggle('reached', points[i].y <= depth));
   }
@@ -77,7 +77,7 @@ function drawStoryTrail(map) {
 
   function watchScroll() {
     document.removeEventListener('scroll', schedulePaint);
-    if (nearby && !reducedMotion.matches) {
+    if (nearby) {
       document.addEventListener('scroll', schedulePaint, { passive: true });
     }
     schedulePaint();
@@ -96,7 +96,6 @@ function drawStoryTrail(map) {
   window.addEventListener('resize', measure);
   window.addEventListener('pageshow', measure);
   document.fonts?.ready.then(measure);
-  reducedMotion.addEventListener?.('change', watchScroll);
 }
 
 const letterBody = document.querySelector('#letter');

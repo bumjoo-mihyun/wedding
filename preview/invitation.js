@@ -125,8 +125,7 @@ const coverUnveiled = new Promise(resolve => {
     resolve();
   };
 });
-if (reducedMotion.matches) unveil();
-else {
+{
   const opening = document.createElement('div');
   opening.className = 'opening';
   opening.setAttribute('aria-hidden', 'true');
