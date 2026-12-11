@@ -219,7 +219,7 @@ html:has(> body > .opening) { overflow: hidden; scrollbar-gutter: stable; }
 body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .original .letter-copy { max-width: 280px; font-size: 16px; line-height: 2.375; letter-spacing: -.05em; }
 .family { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px 32px; margin-top: 40px; font-size: 13px; color: #696256; }
-.parent-name .family-dot { padding-inline: .08em; font: 700 1.12em/1 Arial, sans-serif; color: inherit; }
+.parent-name .family-dot { padding-inline: .08em; font: 700 55%/1 Arial, sans-serif; color: inherit; vertical-align: middle; }
 .family strong { display: block; margin-top: 8px; color: var(--ink); font-size: 19px; font-weight: 400; }
 .original .family { font-size: 14px; line-height: 1.19; color: var(--quiet); }
 .original .family strong { font-size: 20px; line-height: 1.2; color: #1063b6; }

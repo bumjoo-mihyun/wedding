@@ -24,6 +24,10 @@ const submittedEditions = {
       "우리가 된 날": "gounbam",
     },
     parts: {
+      "박희봉·이진명의 아들": [{"text": "•", "color": "#d0dbc8"}],
+      "결혼하는 날": [{"text": "결혼하는 날", "bold": "500", "font": "gounbam"}],
+      "우리가 걸어온 길": [{"text": "우리가 걸어온 길", "bold": "500"}],
+      "갤러리": [{"text": "갤러리", "bold": "500"}],
       "2023. 07": [{"text": "2023. 07", "font": "gothic", "size": "105"}],
       "첫 만남 in 대회장": [{"text": "첫 인사, 아직은 아는 사이", "color": "#2f4a3a", "font": "gounbam", "size": "85"}],
       "첫 여행 to Sydney": [{"text": "둘만의 첫 여행", "font": "gounbam", "size": "95"}],
@@ -81,7 +85,7 @@ const submittedEditions = {
       "2025. 08": [{"text": "2025. 08", "size": "115"}],
       "2027. 03": [{"text": "2027. 03", "size": "115"}],
       "우리가 된 날": [{"text": "서로의 연인으로", "font": "seongsir", "size": "105"}],
-      "저희, 결혼합니다": [{"text": "To our Loved Ones", "font": "parisienne"}],
+      "저희, 결혼합니다": [{"text": "To our Loved Ones", "bold": "400", "font": "parisienne"}],
     },
     papers: {
       "greeting": "#433b52",
@@ -109,8 +113,10 @@ const submittedEditions = {
       "1000일, 그리고 결혼": "1000일, \n그리고 결혼",
     },
     parts: {
-      "범주": [{"text": "범주", "font": "jejumyeongjo", "size": "110"}],
-      "미현": [{"text": "미현", "font": "jejumyeongjo", "size": "110"}],
+      "범주": [{"text": "범주", "bold": "400", "size": "110"}],
+      "미현": [{"text": "미현", "bold": "400", "font": "jejumyeongjo", "size": "110"}],
+      "&": [{"text": "&", "bold": "400"}],
+      "저희, 결혼합니다": [{"text": "저희, 결혼합니다", "bold": "400"}],
       "첫 만남 in 대회장": [{"text": "첫인사, \n아직은 아는 사이", "font": "gounbam", "size": "90"}],
       "첫 여행 to Sydney": [{"text": "둘만의 첫 여행", "font": "gounbam", "size": "90"}],
       "함께한 첫 대회 in Jeju": [{"text": "같은 팀으로\n출전한 첫 대회", "font": "gounbam", "size": "90"}],
@@ -165,5 +171,6 @@ const submittedEditions = {
       "1000일,\n그리고 결혼": [{"text": "1000일,\n그리고 결혼", "font": "dodum", "size": "85"}],
     },
     photos: ["shore", "sunset-sequence", "ring", "rackets", "forest-road", "camellias", "garden-sequence"],
+    galleryRows: [2, 3, 2, 2],
   },
 };

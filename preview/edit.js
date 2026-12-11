@@ -265,18 +265,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   // They are drawn as spans in the wording, and saved as those letters with their look, and which time those
   // letters appear in the wording when they appear more than once.
   // 'small' marks letters of a note drawn smaller to begin with, which keep that look under any other.
-  const formats = {
-    bold: ['fontWeight', '700', '400'],
-    italic: ['fontStyle', 'italic', 'normal'],
-    underline: ['textDecorationLine', 'underline', 'none'],
-  };
   const lookNames = ['font', 'size', 'color', 'background', 'small', ...Object.keys(formats)];
-  function applyFormat(element, look) {
-    for (const [name, [property]] of Object.entries(formats)) element.style[property] = look?.[name] || '';
-    // Most invitation fonts have one face. Give their intermediate weights distinct strokes.
-    element.style.fontSynthesisWeight = look?.bold ? 'none' : '';
-    element.style.webkitTextStrokeWidth = look?.bold ? (Number(look.bold) - 400) / 100 * .02 + 'em' : '';
-  }
   const sameLook = (a, b) => lookNames.every(name => (a?.[name] || '') === (b?.[name] || ''));
   // The wording as runs of letters, each with the look given to just those letters, or none.
   function runsOf(element) {

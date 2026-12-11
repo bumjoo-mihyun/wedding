@@ -225,13 +225,25 @@ document.querySelector('#letter').innerHTML = sectionOrder.map(name => sections[
     </div>
   </dialog>`;
 
+const formats = {
+  bold: ['fontWeight', '700', '400'],
+  italic: ['fontStyle', 'italic', 'normal'],
+  underline: ['textDecorationLine', 'underline', 'none'],
+};
+function applyFormat(element, look) {
+  for (const [name, [property]] of Object.entries(formats)) element.style[property] = look?.[name] || '';
+  // Most invitation fonts have one face. Give their intermediate weights distinct strokes.
+  element.style.fontSynthesisWeight = look?.bold ? 'none' : '';
+  element.style.webkitTextStrokeWidth = look?.bold ? (Number(look.bold) - 400) / 100 * .02 + 'em' : '';
+}
+
 // The editor reads these runs as the starting design. Keep the original wording as the key
 // so an existing draft can still replace a caption after its printed wording changes.
 function applySubmittedWording() {
   const seen = new Map();
   const read = node => node.nodeType === Node.TEXT_NODE ? node.data : node.nodeName === 'BR' ? '\n' : Array.from(node.childNodes, read).join('');
   const lines = words => words.split('\n').flatMap((line, i) => i ? [document.createElement('br'), line] : [line]);
-  const wording = '.forest-heading p > span, .camellia-cover h1 > span, #letter h2, .letter-copy, .parent-name, .family strong, .milestone time, .milestone p';
+  const wording = '.forest-heading p > span, .camellia-cover h1 > :is(span, i), #letter h2, .letter-copy, .parent-name, .family strong, .milestone time, .milestone p';
   for (const element of document.querySelectorAll(wording)) {
     const original = element.dataset.editOriginal ?? read(element).trim();
     const count = (seen.get(original) || 0) + 1;
@@ -271,6 +283,7 @@ function applySubmittedWording() {
         span.append(...lines(words));
         if (look.font) span.style.fontFamily = designFonts.get(look.font)[1] + ', var(--serif)';
         if (look.color) span.style.color = look.color;
+        applyFormat(span, look);
         if (look.size) span.style.fontSize = (look.small ? .75 : 1) * Number(look.size) / 100 + 'em';
         content.push(...lines(text.slice(at, start)), span);
         at = start + words.length;
@@ -301,11 +314,21 @@ function markFamilyDots(element) {
     if (/[·•]/.test(text.data) && !text.parentElement.closest('.family-dot')) nodes.push(text);
   }
   for (const text of nodes) {
-    text.replaceWith(...text.data.split(/([·•])/).map(piece => /^[·•]$/.test(piece)
-      ? Object.assign(document.createElement('span'), { className: 'family-dot', textContent: piece }) : piece));
+    const ownSize = text.parentElement.matches('.edit-part[data-size]') && /^[·•]$/.test(text.parentElement.textContent);
+    text.replaceWith(...text.data.split(/([·•])/).map(piece => {
+      if (!/^[·•]$/.test(piece)) return piece;
+      const dot = document.createElement('span');
+      dot.className = 'family-dot';
+      dot.textContent = '•';
+      if (ownSize) dot.style.fontSize = 'inherit';
+      return dot;
+    }));
   }
 }
-document.querySelectorAll('.parent-name').forEach(markFamilyDots);
+document.querySelectorAll('.parent-name').forEach(element => {
+  element.dataset.editOriginal ??= element.textContent;
+  markFamilyDots(element);
+});
 
 // Only the date is public. Count down to the start of that date in Brisbane (UTC+10).
 const weddingDay = Date.parse('2027-03-27T00:00:00+10:00');

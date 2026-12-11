@@ -449,6 +449,11 @@ function loadEdits(name) {
     if (String(saved.moves[key]) === String(move)) delete saved.moves[key];
   }
   removeSubmittedEdits(name, saved);
+  // Existing film drafts used the staggered layout by default. Keep any chosen row sizes.
+  if (name === 'film' && saved.designVersion < 3) {
+    if (!saved.galleryRows.length) saved.galleryRows = [...submittedEditions.film.galleryRows];
+    saved.designVersion = 3;
+  }
   return saved;
 }
 
