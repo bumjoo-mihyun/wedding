@@ -487,9 +487,6 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
   72% { opacity: 1; transform: rotate(-12deg) scale(.97); }
 }
 @keyframes film-exposure { from { opacity: .18; filter: sepia(.65); } }
-@media (prefers-reduced-motion: reduce) {
-  .opening, .opening-words i { animation: none; }
-}
 
 /* Footer links to the collection and the phone frame */
 .page-links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 24px; }
