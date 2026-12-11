@@ -18,35 +18,67 @@
     h1 { font-size: 1.5rem; }
     a { color: inherit; }
   </style>
+  <style id="album-reader-style">
+    .invitation-footer .album-nav { display: grid; gap: 8px; width: min(100%, 320px); }
+    .invitation-footer .album-nav a { color: inherit; font: 14px/1.5 var(--sans); }
+    .invitation-footer .album-nav .album-next { min-height: 48px; padding: 12px; border-radius: 6px; background: #505741; color: white; text-decoration: none; }
+    .album-nav [hidden] { display: none !important; }
+  </style>
 </head>
 <body>
   <main>
     <h1>범주와 미현의 청첩장</h1>
     <p>2027년 3월 27일 토요일 · Brisbane, Australia</p>
-    <p id="retry" hidden>연결을 확인하고 <a href="./invitation.html">청첩장을 다시 열어 주세요.</a></p>
+    <p id="retry" hidden>연결을 확인하고 <a id="retry-link" href="">청첩장을 다시 열어 주세요.</a><br><a href="./app.html">앨범으로 돌아가기</a></p>
     <noscript>사진과 청첩장을 보려면 JavaScript를 켜 주세요.</noscript>
   </main>
-  <script>
+  <script type="module">
+    import { editions, invitationUrl, markRead, nextUnread } from './album.js';
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(error => console.warn(error));
     }
 
-    (async () => {
-      const editions = ['forest', 'original', 'camellia', 'postcard', 'film'];
-      const key = 'wedding-pwa-seen';
-      let seen = [];
-      try {
-        const saved = JSON.parse(localStorage.getItem(key));
-        if (Array.isArray(saved)) seen = saved;
-      } catch {}
-      let remaining = editions.filter(name => !seen.includes(name));
-      if (!remaining.length) {
-        remaining = editions.filter(name => name !== seen.at(-1));
-        seen = [];
-      }
+    const selected = new URLSearchParams(location.search).get('edition');
+    const edition = editions.find(item => item.id === selected) || nextUnread() || editions[0];
+    const home = new URL('./app.html', location.href);
+    history.replaceState(null, '', invitationUrl(edition.id));
+    document.querySelector('#retry-link').href = location.href;
 
-      const edition = remaining[Math.floor(Math.random() * remaining.length)];
-      const folder = new URL('../preview/' + edition + '/', location.href);
+    function mountAlbumNavigation() {
+      const footer = document.querySelector('.invitation-footer');
+      const nav = document.createElement('nav');
+      nav.className = 'album-nav';
+      nav.setAttribute('aria-label', '청첩장 앨범');
+      nav.innerHTML = '<a class="album-next" hidden></a><a class="album-home">앨범으로 돌아가기</a>';
+      nav.querySelector('.album-home').href = home.href;
+      const link = nav.querySelector('.album-next');
+      function refresh() {
+        const next = nextUnread(edition.id);
+        link.hidden = !next;
+        if (next) {
+          link.href = invitationUrl(next.id);
+          link.textContent = '다음 청첩장 · ' + next.title + ' →';
+        }
+      }
+      refresh();
+      footer.append(nav);
+      if (!document.querySelector('#greeting')) return;
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.intersectionRatio >= 0.5)) finish();
+      }, { threshold: 0.5 });
+      function finish() {
+        observer.disconnect();
+        nav.removeEventListener('click', finish);
+        markRead(edition.id);
+      }
+      observer.observe(nav);
+      nav.addEventListener('click', finish);
+      window.addEventListener('pageshow', refresh);
+      window.addEventListener('storage', refresh);
+    }
+
+    async function openEdition() {
+      const folder = new URL('../preview/' + edition.id + '/', location.href);
       try {
         const response = await fetch(folder, { cache: 'no-cache' });
         if (!response.ok) throw new Error(response.status);
@@ -58,24 +90,20 @@
             copy.href = link.href;
             return copy.outerHTML;
           }).join('');
-        const homeLink = document.createElement('a');
-        homeLink.href = new URL('./app.html', location.href).href;
-        homeLink.textContent = '앱 첫 화면으로';
+        const readerStyle = document.querySelector('#album-reader-style').outerHTML;
         const invitation = page
-          .replace('</footer>', homeLink.outerHTML + '</footer>')
           .replace('<html lang="ko">', '<html lang="ko" data-guest>')
-          .replace('<head>', '<head><base href="' + folder.href + '">' + appLinks)
-          .replace(/<title>[^<]*<\/title>/, '<title>' + document.title + '</title>')
+          .replace('<head>', '<head><base href="' + folder.href + '">' + appLinks + readerStyle)
           .replace(/(<meta property="og:url" content=")[^"]*/, '$1' + document.querySelector('meta[property="og:url"]').content);
-        try { localStorage.setItem(key, JSON.stringify([...seen, edition])); } catch {}
-        history.replaceState(null, '', location.pathname);
         document.open();
+        document.addEventListener('DOMContentLoaded', mountAlbumNavigation, { once: true });
         document.write(invitation);
         document.close();
       } catch {
         document.getElementById('retry').hidden = false;
       }
-    })();
+    }
+    openEdition();
   </script>
 </body>
 </html>

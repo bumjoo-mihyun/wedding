@@ -4,33 +4,84 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#f6f1e9">
+  <meta name="theme-color" content="#faf7f0">
   <title>범주와 미현의 청첩장</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <style>
     * { box-sizing: border-box; }
-    html { background: #f6f1e9; color: #3d342d; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
-    body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom)); }
-    main { width: min(100%, 352px); text-align: center; }
-    img { width: 100%; height: clamp(200px, 44svh, 368px); display: block; object-fit: cover; object-position: 50% 73%; border: 6px solid #fffdf9; box-shadow: 0 2px 8px #5036221a; }
-    h1 { margin: clamp(20px, 4svh, 32px) 0 12px; font: 500 36px/1.35 "AppleMyungjo", "Batang", serif; }
-    h1 span { margin-inline: .15em; color: #956d55; font: italic 24px Georgia, serif; }
-    p { margin: 0; font-size: 15px; line-height: 1.65; }
-    .place { color: #766252; font: italic 16px/1.6 Georgia, serif; }
-    a { display: block; margin-top: clamp(20px, 4svh, 32px); padding: 15px; border-radius: 6px; background: #505741; color: #fff; text-decoration: none; font-weight: 600; touch-action: manipulation; }
-    a:focus-visible { outline: 3px solid #9a6942; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    html { background: #faf7f0; color: #37372d; font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
+    body { margin: 0; }
+    main { max-width: 430px; margin: auto; padding: max(34px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom)); }
+    header { margin-bottom: 30px; text-align: center; }
+    h1, h2 { font-family: 'AppleMyungjo', 'Batang', serif; }
+    h1 { margin: 0 0 10px; font-size: 33px; font-weight: 500; line-height: 1.4; }
+    h1 i { font: italic 24px Georgia, serif; color: #80634f; }
+    header p { margin: 0; color: #665e53; font-size: 13px; }
+    .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+    h2 { margin: 0; font-size: 21px; line-height: 1.6; }
+    #progress, .read { color: #4d654c; font-size: 12px; white-space: nowrap; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    a { color: inherit; text-decoration: none; touch-action: manipulation; }
+    a:focus-visible { outline: 3px solid #85664a; outline-offset: 2px; }
+    .cover { display: flex; align-items: center; gap: 18px; padding: 8px 0; border-top: 1px solid #dcd7cb; font-size: 19px; }
+    .swatch { flex: none; width: 84px; height: 82px; display: grid; place-items: center; }
+    .swatch img { height: 72px; max-width: 72px; object-fit: contain; box-shadow: 1px 2px 4px #0003; }
+    .read, .arrow { margin-left: auto; }
+    .arrow { color: #857866; font: 24px Georgia, serif; }
+    #continue { display: block; margin-top: 18px; padding: 15px; border-radius: 6px; background: #505741; color: white; text-align: center; font-size: 15px; font-weight: 600; }
+    @media (max-width: 350px) { main { padding-inline: 16px; } .cover { gap: 12px; } }
   </style>
 </head>
 <body>
   <main>
-    <img src="../preview/assets/thumb-shore.webp" width="520" height="780" alt="노을이 비치는 해변을 손잡고 걷는 범주와 미현">
-    <h1>범주 <span>&amp;</span> 미현</h1>
-    <p><time datetime="2027-03-27">2027년 3월 27일 토요일</time></p>
-    <p class="place" lang="en">Brisbane, Australia</p>
-    <a href="./invitation.html">청첩장 열기</a>
+    <header>
+      <h1>범주 <i>&amp;</i> 미현</h1>
+      <p><time datetime="2027-03-27">2027년 3월 27일</time> · <span lang="en">Brisbane, Australia</span></p>
+    </header>
+    <section aria-labelledby="album-title">
+      <div class="heading"><h2 id="album-title">다섯 장의 청첩장</h2><span id="progress" role="status"></span></div>
+      <ul id="covers" role="list"></ul>
+      <a id="continue" hidden></a>
+      <noscript>청첩장 앨범을 보려면 JavaScript를 켜 주세요.</noscript>
+    </section>
   </main>
-  <script>
+  <script type="module">
+    import { editions, invitationUrl, readTime, nextUnread } from './album.js';
+
+    const covers = document.querySelector('#covers');
+    for (const { id, title, paper } of editions) {
+      const row = document.createElement('li');
+      row.innerHTML = `<a class="cover" href="${invitationUrl(id)}"><span class="swatch" style="background:${paper}"><img src="../preview/assets/proof-${id}.webp" alt=""></span><span>${title}</span><span class="read" hidden>✓ 읽음</span><span class="arrow" aria-hidden="true">›</span></a>`;
+      covers.append(row);
+    }
+
+    function refresh() {
+      let count = 0;
+      let latestTime = 0;
+      let lastRead;
+      editions.forEach(({ id }, index) => {
+        const time = readTime(id);
+        const row = covers.children[index];
+        row.querySelector('.read').hidden = !time;
+        row.querySelector('.arrow').hidden = Boolean(time);
+        if (time) count++;
+        if (time > latestTime) { latestTime = time; lastRead = id; }
+      });
+      document.querySelector('#progress').textContent = `${count} / ${editions.length} 읽음`;
+      const next = nextUnread(lastRead);
+      const link = document.querySelector('#continue');
+      link.hidden = !next;
+      if (next) {
+        link.href = invitationUrl(next.id);
+        link.textContent = next.title + (count ? ' 이어보기' : ' 펼쳐보기');
+      }
+    }
+    refresh();
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('storage', refresh);
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(error => console.warn(error));
     }
