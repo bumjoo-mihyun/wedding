@@ -521,8 +521,6 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 }
 .music-face {
   width: 34px; height: 34px; display: grid; place-items: center;
-}
-.music-face, .music-guide-arrow {
   filter: drop-shadow(0 1px 1px #18101a) drop-shadow(0 0 2px #18101a99);
 }
 .music-bars { height: 15px; display: flex; align-items: center; gap: 2px; }
@@ -540,25 +538,13 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 .camellia:not([data-scheme]) .music-toggle { color: #414b38; }
 .postcard:not([data-scheme]) .music-toggle { color: #284d5b; }
 :is(.camellia, .postcard)[data-scheme] .music-toggle { color: var(--ink); }
-:is(.camellia, .postcard) :is(.music-face, .music-guide-arrow) { filter: none; }
+:is(.camellia, .postcard) .music-face { filter: none; }
 @media (prefers-reduced-motion: no-preference) {
   .music-toggle[aria-pressed="true"] .music-bars i {
     animation-name: music-pulse; animation-duration: .72s; animation-direction: alternate;
     animation-timing-function: ease-in-out; animation-iteration-count: infinite;
   }
 }
-.music-guide {
-  position: absolute; inset: 0; pointer-events: none;
-  opacity: 1; transition: opacity .6s ease-in-out;
-}
-/* The cover is unveiled as the intro starts its own fade. */
-body:has(.cover.unveiled) .music-guide { opacity: 0; }
-body:not(:has(> .opening)) .music-guide { display: none; }
-.music-guide-arrow {
-  position: absolute; left: calc(50% - 4px); top: calc(50% - 5px);
-  width: 8px; height: 10px; overflow: visible;
-}
-
 @keyframes music-pulse { from { transform: scaleY(.4); } to { transform: scaleY(1); } }
 
 /* Edit mode (?edit) */
