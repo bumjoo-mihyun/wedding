@@ -374,7 +374,7 @@ const publishedEdits = {
 };
 function removePublishedEdits(name, saved) {
   const published = publishedEdits[name];
-  if (!published || saved.designVersion === 1) return;
+  if (!published || saved.designVersion >= 1) return;
   saved.designVersion = 1;
   for (const setting of ['titleFont', 'scheme']) {
     if (saved[setting] === published[setting]) saved[setting] = '';
@@ -406,12 +406,49 @@ function removePublishedEdits(name, saved) {
   }
 }
 
+// Old drafts store sizes and cover offsets relative to the preceding design.
+// Rebase those values once and leave any later edits (including uploads) in place.
+function removeSubmittedEdits(name, saved) {
+  if (saved.designVersion >= 2) return;
+  const design = submittedEditions[name];
+  for (const field of ['scheme', 'titleFont', 'gallerySpeed', 'galleryEase']) {
+    if (saved[field] === design[field]) saved[field] = '';
+  }
+  for (const field of ['text', 'fonts', 'colors', 'inks', 'papers']) {
+    for (const [key, value] of Object.entries(design[field] || {})) {
+      if (saved[field][key] === value) delete saved[field][key];
+    }
+  }
+  for (const [key, value] of Object.entries(design.sizes || {})) {
+    if (!(key in saved.sizes)) continue;
+    if (saved.sizes[key] === value) delete saved.sizes[key];
+    else saved.sizes[key] = Number((saved.sizes[key] * 100 / value).toFixed(2));
+  }
+  for (const [key, runs] of Object.entries(design.parts)) {
+    const local = saved.parts[key];
+    if (local?.length === runs.length && runs.every((run, i) =>
+      Object.keys(local[i]).length === Object.keys(run).length && Object.entries(run).every(([k, v]) => local[i][k] === v))) {
+      delete saved.parts[key];
+    }
+  }
+  for (const [key, [x, y]] of Object.entries(design.moves || {})) {
+    if (!(key in saved.moves)) continue;
+    const [dx, dy] = saved.moves[key];
+    if (x === dx && y === dy) delete saved.moves[key];
+    else saved.moves[key] = [Number((dx - x).toFixed(2)), Number((dy - y).toFixed(2))];
+  }
+  if (String(saved.photos) === String(design.photos)) saved.photos = [];
+  if (!saved.galleryRows.length && design.galleryRows) saved.galleryRows = [...design.galleryRows];
+  saved.designVersion = 2;
+}
+
 function loadEdits(name) {
-  const saved = { text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', gallerySpeed: '', galleryEase: '', galleryRows: [], sizes: {}, fonts: {}, colors: {}, backgrounds: {}, parts: {}, inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) };
+  const saved = { text: {}, titleFont: '', bodyFont: '', scheme: '', galleryButton: '', gallerySpeed: '', galleryEase: '', galleryRows: [], sizes: {}, fonts: {}, colors: {}, backgrounds: {}, formats: {}, parts: {}, galleryUploads: [], inks: {}, papers: {}, photos: [], moves: {}, ...JSON.parse(localStorage.getItem('wedding-edit:' + name)) };
   removePublishedEdits(name, saved);
   for (const [key, move] of Object.entries(appliedMoves[name] || {})) {
     if (String(saved.moves[key]) === String(move)) delete saved.moves[key];
   }
+  removeSubmittedEdits(name, saved);
   return saved;
 }
 
@@ -424,14 +461,16 @@ function changeList(saved, pictures, fontName, name) {
   if (sizes) list.push(`글자 크기 ${sizes}곳`);
   const fonts = Object.keys(saved.fonts).length;
   if (fonts) list.push(`폰트 ${fonts}곳`);
+  const formats = Object.keys(saved.formats).length;
+  if (formats) list.push(`글자 서식 ${formats}곳`);
   const colors = Object.keys(saved.colors).length;
   const backgrounds = Object.keys(saved.backgrounds).length;
   if (colors) list.push(`글자색 ${colors}곳`);
   if (backgrounds) list.push(`배경색 ${backgrounds}곳`);
   const parts = Object.entries(saved.parts).reduce((count, [key, runs]) => {
-    const restyled = runs.filter(part => part.font || part.size || part.color || part.background).length;
+    const restyled = runs.filter(part => part.font || part.size || part.color || part.background || part.bold || part.italic || part.underline).length;
     // An empty list can be an explicit removal of the design's own lettering.
-    return count + (restyled || Number(key in (publishedEdits[name]?.parts || {})));
+    return count + (restyled || Number(key in submittedEditions[name].parts || key in (publishedEdits[name]?.parts || {})));
   }, 0);
   if (parts) list.push(`글자 일부 꾸밈 ${parts}곳`);
   const inks = Object.keys(saved.inks).map(name => inkNames[name]);
@@ -445,8 +484,11 @@ function changeList(saved, pictures, fontName, name) {
   if (lettering) list.push(`표지 글씨 위치 ${lettering}곳`);
   if (shareButtonKey in saved.moves) list.push('공유하기 버튼 위치');
   if (galleryButtonKey in saved.moves) list.push('갤러리 더보기 버튼 위치');
+  if (saved.galleryUploads.length) list.push(`갤러리 사진 추가 ${saved.galleryUploads.length}장`);
   if (saved.photos.length) list.push('사진 순서');
-  if (saved.galleryRows.length) list.push(`갤러리 사진 배치: ${galleryRowsName(saved.galleryRows)}`);
+  if (String(saved.galleryRows) !== String(submittedEditions[name].galleryRows || [])) {
+    list.push(`갤러리 사진 배치: ${galleryRowsName(saved.galleryRows) || '두 줄로 엇갈려 쌓기'}`);
+  }
   if (galleryButtonNames.has(saved.galleryButton)) list.push(`갤러리 버튼: ${galleryButtonNames.get(saved.galleryButton)}`);
   const motion = [gallerySpeedNames.get(saved.gallerySpeed), galleryEaseNames.get(saved.galleryEase)].filter(Boolean);
   if (motion.length) list.push(`갤러리 펼침: ${motion.join(', ')}`);
@@ -481,7 +523,7 @@ async function gatherEdits(open = {}) {
     titleFont: fontName(saved.titleFont), bodyFont: fontName(saved.bodyFont),
     sizes: Object.fromEntries(Object.entries(saved.sizes).map(([key, size]) => [key, size + '%'])),
     fonts: Object.fromEntries(Object.entries(saved.fonts).map(([key, id]) => [key, fontName(id)])),
-    colors: saved.colors, backgrounds: saved.backgrounds,
+    colors: saved.colors, backgrounds: saved.backgrounds, formats: saved.formats,
     // Letters given a look of their own: the wording they are in, the letters, which time they appear if more than once.
     parts: Object.fromEntries(Object.entries(saved.parts).map(([key, list]) => [key, list.map(({ font, size, ...part }) => ({
       ...part, ...(font && { font: fontName(font) }), ...(size && { size: size + '%' }),
@@ -492,7 +534,8 @@ async function gatherEdits(open = {}) {
       return [key, `translate: ${x}${unit} ${y}${unit}`];
     })),
     photos: saved.photos,
-    galleryRows: galleryRowsName(saved.galleryRows) || '시안 기본 (두 줄로 엇갈려 쌓기)',
+    galleryUploads: saved.galleryUploads.map(({ id, name }) => ({ id, file: name })),
+    galleryRows: galleryRowsName(saved.galleryRows) || (submittedEditions[name].galleryRows ? '두 줄로 엇갈려 쌓기' : '시안 기본 (두 줄로 엇갈려 쌓기)'),
     galleryButton: galleryButtonNames.get(saved.galleryButton) || '시안 기본',
     gallerySpeed: gallerySpeedNames.get(saved.gallerySpeed) || '시안 기본',
     galleryEase: galleryEaseNames.get(saved.galleryEase) || '시안 기본',
@@ -503,7 +546,7 @@ async function gatherEdits(open = {}) {
     summary: drafts.map(draft => `${editions[draft.name]}: ${draft.list.join(', ')}`),
     text: drafts.length ? `[청첩장 고친 내용 · ${report.map(draft => draft.edition).join(' · ')}]\n${JSON.stringify(report, null, 2)}` : '',
     files: [
-      drafts.some(draft => draft.pictures.length) && '바꾼 사진',
+      drafts.some(draft => draft.pictures.length || draft.saved.galleryUploads.length) && '사진 파일',
       drafts.some(({ saved }) => [saved.titleFont, saved.bodyFont, ...Object.values(saved.fonts), ...Object.values(saved.parts).flat().map(part => part.font || '')]
         .some(id => id.startsWith('upload-'))) && '직접 넣은 폰트 파일',
     ].filter(Boolean).join('과 '),

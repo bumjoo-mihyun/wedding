@@ -8,13 +8,13 @@ body {
   background: #e9e4da; color: var(--ink); font-family: var(--serif);
 }
 body.original {
-  --paper: #f6e8e9; --ink: #3e3337; --accent: #c24c7f; --deep: #9a3966;
+  --paper: var(--design-page, #f6e8e9); --ink: #3e3337; --accent: #c24c7f; --deep: #9a3966;
   background: var(--outside); font-family: NanumBarunpen, var(--sans);
 }
 body.camellia { --paper: #fbf7ec; --accent: #674b43; --light: #eeeedd; --rule: #babc9f; background: #e4e3d8; }
 body.postcard { --paper: #f7f7ef; --ink: #253f4a; --accent: #345c6a; --light: #e6eeec; --rule: #aababd; background: #e0e8e8; }
 body.film { --paper: #f9f1e5; --ink: #3a2923; --accent: #8d4c35; --light: #f2dfc9; --rule: #c5a28a; background: #e5d9ce; }
-body.forest { --paper: #f7f4e9; --ink: #283d32; --accent: #435f45; --light: #e6ead9; --rule: #adbaa2; background: #dce0d4; }
+body.forest { --paper: #f7f4e9; --ink: #283d32; --accent: var(--design-accent, #435f45); --light: #e6ead9; --rule: #adbaa2; background: #dce0d4; }
 /* A theme picked in edit mode puts its few colours on the body: page, wording and accent, and for some drafts a deeper
    accent, the band behind the story, or a dark colour with the light wording on it. Everything else follows from those. */
 body[data-scheme] {
@@ -81,7 +81,7 @@ h1, h2, p, figure, ol { margin: 0; }
 .moon-cover { aspect-ratio: 375 / 718; color: #fff; background: #44384e; font-family: "Gamja Flower", var(--sans); }
 .moon-photo { position: absolute; inset: 0; z-index: -1; }
 /* The lettering lifted off the photo, laid back where it was so it can be moved and resized. */
-.moon-cover .moon-words { position: absolute; left: 6.78%; top: 6.51%; width: 86.44%; height: auto; }
+.moon-cover .moon-words { position: absolute; left: 6.78%; top: calc(6.51% + var(--moon-words-y, 0cqw)); width: 86.44%; height: auto; }
 .moon-names {
   position: absolute; top: calc(91.85% - 10.2cqw); left: 0; width: 100%; height: 3.065%; /* moved above the date and place in edit mode */
   display: grid; grid-template-columns: 42.4% 14.93% 42.67%; align-items: center;
@@ -214,11 +214,12 @@ html:has(> body > .opening) { overflow: hidden; scrollbar-gutter: stable; }
 .greeting { padding: 64px 24px; }
 .greeting h2 { margin-bottom: 40px; }
 .letter-paper { margin: auto; max-width: 384px; border: 1px solid var(--rule); padding: 32px 20px; }
-.original .letter-paper { border-radius: 10px; border-color: var(--frame); padding-inline: 24px; }
+.original .letter-paper { border-radius: 11px; border-color: #72637b; padding-inline: 24px; }
 .letter-copy { max-width: 320px; margin: auto; font-size: 15px; line-height: 2.35; letter-spacing: -.055em; word-break: keep-all; }
 body:not(.original) .letter-copy + .letter-copy { margin-top: 1em; }
 .original .letter-copy { max-width: 280px; font-size: 16px; line-height: 2.375; letter-spacing: -.05em; }
 .family { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px 32px; margin-top: 40px; font-size: 13px; color: #696256; }
+.parent-name .family-dot { padding-inline: .08em; font: 700 1.12em/1 Arial, sans-serif; color: inherit; }
 .family strong { display: block; margin-top: 8px; color: var(--ink); font-size: 19px; font-weight: 400; }
 .original .family { font-size: 14px; line-height: 1.19; color: var(--quiet); }
 .original .family strong { font-size: 20px; line-height: 1.2; color: #1063b6; }
@@ -404,8 +405,9 @@ body:not(.original) .gallery { padding-bottom: 44px; }
 .viewer-nav button { font-size: 32px; }
 .viewer, .viewer * { touch-action: pan-x; }
 /* The approved lettering and colours are the starting point for guests and the editor. */
-.original .greeting { background-color: #ffe0e7; }
-.original #letter h2 { font-size: 33.6px; }
+.original .greeting { padding-inline: 16px; background-color: var(--section-paper, #ffe0e7); }
+.original :is(.schedule, .story, .gallery) { background-color: var(--section-paper, transparent); }
+.original #letter h2 { font-size: 33.6px; font-family: var(--title-font, "Hi Melody"), var(--serif); }
 .original .milestone time { font-size: 13.2px; }
 .original .milestone p { font-family: "Single Day", var(--serif); }
 .original .timeline li:not(:first-child) .milestone p { font-size: 18.7px; }
@@ -437,6 +439,9 @@ body.postcard .milestone time { font-family: "Josefin Sans", var(--serif); }
 body.film .milestone time { font-family: "Single Day", var(--serif); }
 body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 .film .family p:last-child strong { color: #f2c9d2; }
+.invitation :is(#letter, .cover) .design-font { font-family: var(--word-font), var(--serif); }
+.invitation :is(#letter, .cover) .design-size { font-size: var(--word-size); }
+.invitation :is(#letter, .cover) .design-color { color: var(--word-color); }
 
 @media (max-width: 355px) {
   .greeting { padding-inline: 16px; }
@@ -574,7 +579,8 @@ body:not(:has(> .opening)) .music-guide { display: none; }
 .edit-preview .share-invite { outline: none; }
 .editing .photo { cursor: grab; }
 .editing .photo.edit-chosen { outline: 3px solid #fff; outline-offset: -3px; box-shadow: 0 0 0 3px #2f2a26; }
-.photo.dragging { opacity: .6; outline: 3px solid var(--accent); outline-offset: -3px; cursor: grabbing; }
+.photo.dragging { opacity: .65; cursor: grabbing; }
+.editing .photo.drop-target { outline: 3px dashed var(--accent); outline-offset: -4px; }
 /* Each gallery photo shows its place in the order while editing. */
 .editing .photographs { counter-reset: photo; }
 /* While editing, every photo stays in view (edit.js opens the gallery), with the gallery button below them, now 접기,
@@ -592,7 +598,11 @@ body:not(:has(> .opening)) .music-guide { display: none; }
   background: #2f2a26d9; color: #f6f1e8; box-shadow: 0 2px 8px #0000002e; cursor: pointer;
 }
 .gallery-settings svg { width: 22px; height: 22px; }
-.edit-preview .gallery-settings, .edit-choosing-button .gallery-settings { display: none; }
+.gallery-add {
+  display: block; margin: 0 auto 12px; min-height: 40px; padding: 0 18px;
+  border: 1px solid currentColor; border-radius: 20px; background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.edit-preview :is(.gallery-settings, .gallery-add), .edit-choosing-button :is(.gallery-settings, .gallery-add) { display: none; }
 .editing .photographs .photo { position: relative; counter-increment: photo; }
 .editing .photographs .photo::after {
   content: counter(photo); position: absolute; top: 6px; left: 6px;
@@ -621,7 +631,7 @@ body:not(:has(> .opening)) .music-guide { display: none; }
   box-shadow: 0 -6px 24px #0000002e;
 }
 @media (min-width: 640px) { .edit-panel { left: 50%; width: 430px; translate: -50%; border-radius: 16px 16px 0 0; } }
-@media (pointer: coarse) { .edit-typing .edit-panel { visibility: hidden; } } /* The keyboard needs the room while typing. */
+@media (pointer: coarse) { .edit-typing:not(.edit-formatting) .edit-panel { visibility: hidden; } } /* The keyboard needs the room while typing. */
 .edit-panel > div { display: grid; gap: 8px; }
 .edit-note { font-size: 12px; color: #d9cfc2; }
 .edit-panel button, .edit-panel .edit-font {
@@ -697,7 +707,21 @@ body:not(:has(> .opening)) .music-guide { display: none; }
 .edit-panel .edit-swatch[aria-pressed="true"], .edit-panel .edit-swatch-on, .edit-swatch-own:focus-within { outline: 2px solid #f6f1e8; outline-offset: 2px; }
 /* Letters given a look of their own inside a piece of wording stay in its line, whatever the wording's own spans do. */
 span.edit-part { display: inline; font: inherit; }
-::highlight(edit-picked) { text-decoration: underline 3px #e8a33d; }
+.edit-part[data-underline="none"] { display: inline-block; }
+.edit-formats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.edit-weight { grid-column: 1 / -1; margin: 0; padding: 0; border: 0; min-width: 0; }
+.edit-weight legend { padding: 0 0 4px; font-size: 12px; }
+.edit-weight > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.edit-weight label { position: relative; cursor: pointer; }
+.edit-weight span {
+  min-height: 40px; display: grid; place-items: center; border: 1px solid #ffffff4d;
+  border-radius: 8px; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.edit-weight input:checked + span { color: #2f2a26; background: #f6f1e8; }
+.edit-weight input:focus-visible + span { outline: 2px solid #e8a33d; outline-offset: 1px; }
+.edit-formats button[aria-pressed="true"] { background: #f6f1e8; color: #2f2a26; }
+.edit-formats button[aria-pressed="mixed"] { border-style: dashed; }
+::highlight(edit-picked) { background-color: #e8a33d33; }
 .edit-painted { padding: .08em .35em; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .edit-panel .edit-wide { min-height: 48px; }
 

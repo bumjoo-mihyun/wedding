@@ -15,12 +15,12 @@ if (new URLSearchParams(location.search).has('edit')) {
   function save(run) {
     const now = JSON.stringify(state);
     if (now === lastSaved) return;
+    localStorage.setItem(storageKey, now);
     const continuing = run && lastRun?.name === run && Date.now() - lastRun.at < 1500;
     if (lastSaved !== undefined && !continuing) undoSteps.push(lastSaved);
     redoSteps.length = 0;
     lastRun = run && { name: run, at: Date.now() };
     lastSaved = now;
-    localStorage.setItem(storageKey, now);
   }
   const root = document.documentElement;
   const previewing = () => root.classList.contains('edit-preview');
@@ -59,7 +59,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     </div>
     <div data-mode="more" hidden>
       <div class="edit-sheet-head"><strong>더보기</strong><button type="button" data-open="main">닫기</button></div>
-      <button type="button" class="edit-item" data-open="gallery-button">갤러리<small>사진을 행마다 몇 장씩 놓을지, 사진 아래 '더보기' 버튼의 모양과 펼치는 움직임을 골라요.</small></button>
+      <button type="button" class="edit-item" data-open="gallery-button">갤러리<small>사진을 추가하고 행마다 몇 장씩 놓을지, 사진 아래 '더보기' 버튼의 모양과 펼치는 움직임을 골라요.</small></button>
       <button type="button" class="edit-item" data-guide>사용법 다시 보기</button>
       <button type="button" class="edit-item" data-reset>처음부터 다시 하기<small>고친 내용을 모두 지우고 편집을 이어 가요.</small></button>
       <button type="button" class="edit-item edit-danger" data-leave>편집 모드 종료<small>고친 내용을 모두 지우고 원래 청첩장으로 돌아가요.</small></button>
@@ -75,6 +75,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       </div>
       <div class="edit-looks"></div>
       <div class="edit-arrange" hidden>
+        <button type="button" class="edit-wide" data-add-photos>사진 추가</button>
         <div class="edit-motion-choices edit-row-ways">
           <button type="button" data-way="stack"><span>엇갈려 쌓기</span><small>시안 기본</small></button>
           <button type="button" data-way="rows"><span>행마다 정하기</span><small>한 행에 2장 또는 3장</small></button>
@@ -91,13 +92,22 @@ if (new URLSearchParams(location.search).has('edit')) {
     <div data-mode="colors" hidden>
       <div class="edit-sheet-head">
         <div class="edit-tabs">
-          <button type="button" data-paint="fonts">폰트</button>
+          <button type="button" data-paint="fonts">폰트·서식</button>
           <button type="button" data-paint="colors">글자색</button>
           <button type="button" data-paint="backgrounds">배경색</button>
         </div>
         <button type="button" class="edit-primary" data-open="main">완료</button>
       </div>
       <p class="edit-note" data-color-hint></p>
+      <div class="edit-formats" role="group" aria-label="글자 서식">
+        <fieldset class="edit-weight">
+          <legend>글자 굵기</legend>
+          <div>${[['', '기본'], ['400', '보통'], ['500', '중간'], ['600', '약간 굵게'], ['700', '굵게'], ['800', '매우 굵게']].map(([value, name]) =>
+            `<label title="${name}"><input class="sr-only" type="radio" name="edit-weight" value="${value}" aria-label="${name}${value ? ' ' + value : ''}"><span>${value || name}</span></label>`).join('')}</div>
+        </fieldset>
+        <button type="button" data-format="italic"><i>기울임</i></button>
+        <button type="button" data-format="underline"><u>밑줄</u></button>
+      </div>
       <div class="edit-font-list" data-piece-fonts hidden></div>
       <div class="edit-swatches"></div>
     </div>
@@ -124,6 +134,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     for (const part of panel.querySelectorAll('[data-mode]')) part.hidden = part.dataset.mode !== mode;
     const leaving = root.classList.contains('edit-choosing-button') && mode !== 'gallery-button';
     root.classList.toggle('edit-choosing-button', mode === 'gallery-button');
+    root.classList.toggle('edit-formatting', mode === 'colors');
     if (leaving) foldPhotosAtOnce(true); // every photo in view again, with the button reading 접기
     if (mode === 'style') showStyle();
     if (mode === 'send') prepareSending();
@@ -163,8 +174,8 @@ if (new URLSearchParams(location.search).has('edit')) {
     showDialog(`
       <h2>이렇게 고쳐요</h2>
       <ol>
-        <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 그 글자만 크기, 폰트, 색상을 바꿔요. 몇 글자만 바꾸려면 그 글자들을 선택한 뒤 버튼을 눌러요. 표지 글씨와 공유하기 버튼은 끌어서 바로 자리를 옮기고, 그림 글씨는 두 손가락으로 크기도 바꾸고 색상도 바꿔요. 전체 폰트와 색은 아래 '폰트·색'에서 한 번에 바꿔요.</span></li>
-        <li><span><b>사진은 꾹 누른 채 끌어서</b> 순서를 옮겨요. 사진을 누르면 나오는 앞으로 · 뒤로 버튼도 써요. <span data-story></span> 사진은 '사진 바꾸기'로 다른 사진을 넣어요.</span></li>
+        <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 그 글자만 크기와 색상을 바꾸고, ‘서식’에서 폰트와 굵기·기울임·밑줄을 골라요. 몇 글자만 바꾸려면 그 글자들을 선택한 뒤 버튼을 눌러요. 표지 글씨와 공유하기 버튼은 끌어서 바로 자리를 옮기고, 그림 글씨는 두 손가락으로 크기도 바꾸고 색상도 바꿔요. 전체 폰트와 색은 아래 '폰트·색'에서 한 번에 바꿔요.</span></li>
+        <li><span><b>갤러리의 ‘사진 추가’</b>로 여러 장을 넣고, 꾹 누른 채 끌어서 순서를 옮겨요. 사진을 누르면 나오는 앞으로 · 뒤로 버튼도 써요. <span data-story></span> 사진은 '사진 바꾸기'로 다른 사진을 넣어요.</span></li>
         <li><span><b>다 고쳤으면 '보내기'</b>에서 '복사하기'를 누르고, 청첩장을 만들어준 분께 보내주세요. 다른 시안에서 고친 내용도 한 번에 복사돼요.</span></li>
       </ol>
       <p>고친 내용은 이 기기에만 저장되고 손님에게는 보이지 않아요. 잘못 고쳤으면 Ctrl+Z(맥은 ⌘Z)로 되돌려요. 편집 모드를 종료하면 고친 내용이 지워져요.</p>
@@ -192,7 +203,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     const nodes = [...element.childNodes];
     if (nodes.some(isWords) || element.querySelector(':scope > .edit-part')) {
       if ([...element.children].every(child => child.nodeName === 'BR' || child.nodeName === 'SMALL' && !child.children.length
-        || child.matches('.days-left, .edit-part'))) {
+        || child.matches('.days-left, .edit-part, .family-dot'))) {
         editables.push(element);
         return;
       }
@@ -245,13 +256,27 @@ if (new URLSearchParams(location.search).has('edit')) {
     const words = line.split(dayToken).flatMap((piece, j) => j ? [dayCounts[0], piece] : [piece]);
     return i ? [document.createElement('br'), ...words] : words;
   });
-  const writeText = (element, text) => element.replaceChildren(...lines(text));
+  function writeText(element, text) {
+    element.replaceChildren(...lines(text));
+    markFamilyDots(element);
+  }
 
   // A few letters inside a piece of wording, picked by selecting them, can have a font, size and colours of their own.
   // They are drawn as spans in the wording, and saved as those letters with their look, and which time those
   // letters appear in the wording when they appear more than once.
   // 'small' marks letters of a note drawn smaller to begin with, which keep that look under any other.
-  const lookNames = ['font', 'size', 'color', 'background', 'small'];
+  const formats = {
+    bold: ['fontWeight', '700', '400'],
+    italic: ['fontStyle', 'italic', 'normal'],
+    underline: ['textDecorationLine', 'underline', 'none'],
+  };
+  const lookNames = ['font', 'size', 'color', 'background', 'small', ...Object.keys(formats)];
+  function applyFormat(element, look) {
+    for (const [name, [property]] of Object.entries(formats)) element.style[property] = look?.[name] || '';
+    // Most invitation fonts have one face. Give their intermediate weights distinct strokes.
+    element.style.fontSynthesisWeight = look?.bold ? 'none' : '';
+    element.style.webkitTextStrokeWidth = look?.bold ? (Number(look.bold) - 400) / 100 * .02 + 'em' : '';
+  }
   const sameLook = (a, b) => lookNames.every(name => (a?.[name] || '') === (b?.[name] || ''));
   // The wording as runs of letters, each with the look given to just those letters, or none.
   function runsOf(element) {
@@ -276,6 +301,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     else span.style.fontSize = size ? size / 100 + 'em' : '';
     span.style.color = color || '';
     span.style.backgroundColor = background || '';
+    applyFormat(span, span.dataset);
   }
   // A note grows or shrinks from its own size, in pixels, so it is measured again when its wording's size changes.
   function sizeNote(note) {
@@ -292,6 +318,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       paintPart(span);
       return [span];
     }));
+    markFamilyDots(element);
     element.querySelectorAll('small.edit-part').forEach(sizeNote); // measured once on the page
     element.querySelectorAll('.days-left').forEach(applySize);
   }
@@ -443,7 +470,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   }
   // Forget wording, sizes, fonts, colours and moves that no longer appear on the page.
   const onPage = new Set([...editables, ...drawnWords, ...dayCounts].map(element => element.dataset.edit));
-  for (const saved of [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.parts]) {
+  for (const saved of [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.formats, state.parts]) {
     for (const key in saved) {
       if (!onPage.has(key)) delete saved[key];
     }
@@ -462,7 +489,7 @@ if (new URLSearchParams(location.search).has('edit')) {
   tools.innerHTML = `
     <div data-for="text">
       <button type="button" data-step="-5">작게</button><output></output><button type="button" data-step="5">크게</button>
-      <button type="button" data-fonts>폰트</button><button type="button" data-colors>색상</button><button type="button" data-restore>원래대로</button>
+      <button type="button" data-fonts>서식</button><button type="button" data-colors>색상</button><button type="button" data-restore>원래대로</button>
     </div>
     <div data-for="photo">
       <button type="button" data-move="-1">← 앞으로</button><button type="button" data-move="1">뒤로 →</button>
@@ -517,8 +544,9 @@ if (new URLSearchParams(location.search).has('edit')) {
     element.style.color = state.colors[key] || '';
     element.style.backgroundColor = state.backgrounds[key] || '';
     element.classList.toggle('edit-painted', key in state.backgrounds);
+    applyFormat(element, state.formats[key]);
   }
-  const changed = key => [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.parts].some(saved => key in saved);
+  const changed = key => [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.formats, state.parts].some(saved => key in saved);
   function placeTools() {
     tools.hidden = !chosen;
     if (!chosen) return;
@@ -583,7 +611,10 @@ if (new URLSearchParams(location.search).has('edit')) {
     root.classList.add('edit-typing');
   });
   document.addEventListener('focusout', event => {
-    if (editables.includes(event.target)) root.classList.remove('edit-typing');
+    if (editables.includes(event.target)) {
+      root.classList.remove('edit-typing');
+      markFamilyDots(event.target);
+    }
   });
   document.addEventListener('pointerdown', event => {
     if (event.target.closest('[data-edit], .edit-tools, .photographs, .share-invite, .more-photos, [data-mode="colors"]')) return;
@@ -600,7 +631,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       const size = Math.min(300, Math.max(50, Number(lookAt(chosen, part.from).size || 100) + Number(button.dataset.step)));
       restylePicked({ size: size === 100 ? '' : size });
     } else if (button.matches('[data-restore]') && part) {
-      restyle(chosen, part.from, part.to, { font: '', size: '', color: '', background: '' });
+      restyle(chosen, part.from, part.to, { font: '', size: '', color: '', background: '', bold: '', italic: '', underline: '' });
       for (const { from, to, look } of partRanges(textOf(chosen), originalParts.get(key))) {
         if (from < part.to && to > part.from) restyle(chosen, Math.max(from, part.from), Math.min(to, part.to), look);
       }
@@ -614,11 +645,11 @@ if (new URLSearchParams(location.search).has('edit')) {
       save();
       applySize(chosen);
     } else if (button.matches('[data-fonts], [data-colors]')) {
-      if (editables.includes(document.activeElement)) document.activeElement.blur(); // Let the panel show over the keyboard's place.
-      if (part) getSelection().removeAllRanges(); // the picked letters stay marked; phones then put away their copy menu
       if (button.matches('[data-fonts]')) paintTarget = 'fonts';
       else if (paintTarget === 'fonts') paintTarget = 'colors';
       open('colors');
+      panel.querySelector('[data-paint][aria-pressed="true"]').focus({ preventScroll: true });
+      if (part) getSelection().removeAllRanges(); // The editor keeps its own range while focus is on the controls.
     } else if (button.matches('[data-button-look]')) {
       buttonTab = 'looks';
       open('gallery-button');
@@ -628,7 +659,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       save();
       applyMove(chosen);
     } else if (button.matches('[data-restore]')) {
-      for (const saved of [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.parts]) delete saved[key];
+      for (const saved of [state.text, state.sizes, state.fonts, state.colors, state.backgrounds, state.formats, state.parts]) delete saved[key];
       if (originals.has(chosen)) {
         writeText(chosen, originals.get(chosen));
         applyParts(chosen); // a note in small letters gets them back
@@ -883,6 +914,71 @@ if (new URLSearchParams(location.search).has('edit')) {
   swatches.innerHTML = swatchGrid();
   const ownColor = swatches.querySelector('input');
   let paintTarget = 'colors';
+  const formatBar = panel.querySelector('.edit-formats');
+  const weightInputs = [...formatBar.querySelectorAll('input[name="edit-weight"]')];
+  formatBar.addEventListener('input', event => {
+    if (event.target.name === 'edit-weight') changeFormat('bold', event.target.value);
+  });
+  formatBar.addEventListener('click', event => {
+    const button = event.target.closest('button[data-format]');
+    if (!button) return;
+    const name = button.dataset.format;
+    const [, on, off] = formats[name];
+    changeFormat(name, button.getAttribute('aria-pressed') === 'true' ? off : on);
+  });
+  function changeFormat(name, next) {
+    if (!paintable(chosen)) return;
+    const [property] = formats[name];
+    const key = chosen.dataset.edit;
+    if (pickedIn(chosen)) {
+      restylePicked({ [name]: name !== 'bold' && next === getComputedStyle(chosen)[property] ? '' : next });
+    } else {
+      const own = state.formats[key] || {};
+      chosen.style[property] = '';
+      if (!next || (name !== 'bold' && next === getComputedStyle(chosen)[property])) delete own[name];
+      else own[name] = next;
+      if (Object.keys(own).length) state.formats[key] = own;
+      else delete state.formats[key];
+      if (runsOf(chosen).some(run => run.look?.[name])) {
+        restyle(chosen, 0, textOf(chosen).length, { [name]: '' });
+        keepParts(chosen);
+      }
+      applyFormat(chosen, own);
+      save();
+    }
+    placeTools();
+    showFormatControls();
+    keepWordingVisible();
+  }
+  function showFormatControls() {
+    const part = pickedIn(chosen);
+    const runs = runsOf(chosen);
+    const style = getComputedStyle(chosen);
+    for (const [name, [property, on]] of Object.entries(formats)) {
+      const base = name === 'bold' ? state.formats[chosen.dataset.edit]?.bold || '' : style[property];
+      let at = 0;
+      const values = new Set();
+      for (const { text, look } of runs) {
+        const start = at;
+        at += text.length;
+        if (!part || (start < part.to && at > part.from)) values.add(look?.[name] || base);
+      }
+      if (!values.size) values.add(base);
+      if (name === 'bold') {
+        for (const input of weightInputs) input.checked = values.size === 1 && values.has(input.value);
+      } else {
+        formatBar.querySelector(`[data-format="${name}"]`).setAttribute('aria-pressed', values.size > 1 ? 'mixed' : String(values.has(on)));
+      }
+    }
+  }
+  function keepWordingVisible() {
+    const part = pickedIn(chosen);
+    const box = part ? rangeOf(chosen, part.from, part.to).getBoundingClientRect() : chosen.getBoundingClientRect();
+    const bottom = panel.getBoundingClientRect().top - 12;
+    if (bottom > 32 && (box.top < 12 || box.bottom > bottom)) {
+      scrollBy({ top: box.top - Math.max(12, (bottom - box.height) / 2), behavior: 'instant' });
+    }
+  }
   // The same part of the panel picks the chosen wording's font.
   function showColors() {
     if (!paintable(chosen) && !tintable(chosen)) return open('main');
@@ -899,10 +995,12 @@ if (new URLSearchParams(location.search).has('edit')) {
     const words = (drawn ? chosen.alt : part ? textOf(chosen).slice(part.from, part.to) : readText(chosen)).replace(/\s+/g, ' ').trim();
     const named = `'${words.length > 14 ? words.slice(0, 14) + '…' : words}'`;
     const only = part ? '고른 글자만 바뀌어요.' : '이 글자만 바뀌어요.';
+    formatBar.hidden = paintTarget !== 'fonts';
+    if (!formatBar.hidden) showFormatControls();
     pieceFonts.hidden = paintTarget !== 'fonts';
     swatches.hidden = paintTarget === 'fonts';
     if (paintTarget === 'fonts') {
-      colorHint.textContent = `${named}의 폰트를 골라요. ${only}`;
+      colorHint.textContent = part ? `${named}에만 적용해요.` : `${named} 문구 전체에 적용해요.`;
       if (part) {
         fillFonts(pieceFonts, look.font, fontSamples.titleFont, getComputedStyle(chosen).fontFamily, '이 글자 폰트대로');
       } else {
@@ -917,11 +1015,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       const current = part ? look[paintTarget === 'colors' ? 'color' : 'background'] : state[paintTarget][key];
       markSwatches(swatches, current || '', paintTarget === 'colors' ? '기본' : '없음');
     }
-    // Keep the chosen wording in view above the panel, so each colour shows at once.
-    const box = chosen.getBoundingClientRect();
-    if (box.top < 16 || box.bottom > innerHeight - panel.offsetHeight - 16) {
-      scrollTo({ top: scrollY + box.top - innerHeight * 0.25, behavior: 'smooth' });
-    }
+    keepWordingVisible();
   }
   function paint(value, run) {
     if (!paintable(chosen) && !tintable(chosen)) return;
@@ -960,8 +1054,9 @@ if (new URLSearchParams(location.search).has('edit')) {
       save();
       applyFont(chosen);
     }
+    markFontChoice(pieceFonts, option);
     placeTools();
-    showColors();
+    keepWordingVisible();
   });
 
   // "손님 화면": hide the outlines and this panel to see the page as guests will.
@@ -1040,6 +1135,10 @@ if (new URLSearchParams(location.search).has('edit')) {
       return [heading, option];
     }).flat());
   }
+  function markFontChoice(list, option) {
+    list.querySelector('[data-font][aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    option.setAttribute('aria-pressed', 'true');
+  }
   function fillFontList() {
     fontList.dataset.target = fontTarget;
     fillFonts(fontList, state[fontTarget], fontSamples[fontTarget], defaultFamily[fontTarget], '시안 기본');
@@ -1057,7 +1156,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     state[fontTarget] = option.dataset.font;
     save();
     applyFonts();
-    fillFontList();
+    markFontChoice(fontList, option);
   });
   applyFonts();
   editables.forEach(applyFont);
@@ -1284,7 +1383,40 @@ if (new URLSearchParams(location.search).has('edit')) {
   orderHint.textContent = '사진을 꾹 누른 채 끌어서 옮기거나,\n사진을 누른 뒤 앞으로 · 뒤로 버튼을 눌러요';
   gallery.before(orderHint);
   const originalOrder = Array.from(gallery.children, photo => photo.dataset.name);
+  const galleryCache = 'wedding-gallery:' + theme;
+  let clearing = false;
+  const uploadButtons = new Map();
+  function uploadedButton({ id, name, width, height }) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'photo';
+    button.dataset.name = id;
+    button.dataset.upload = '';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-label', name + ', 전체 화면으로 보기');
+    const image = Object.assign(new Image(), { width, height, alt: name, decoding: 'async', loading: 'lazy' });
+    button.append(image);
+    button.disabled = true;
+    caches.open(galleryCache).then(cache => cache.match('/wedding-gallery/' + id)).then(async response => {
+      if (!response) throw new Error();
+      image.src = URL.createObjectURL(await response.blob());
+      button.disabled = false;
+    }).catch(() => tell('저장된 사진을 열지 못했어요. ' + name));
+    return button;
+  }
   function applyPhotoOrder() {
+    const active = new Set(state.galleryUploads.map(photo => photo.id));
+    for (const button of gallery.querySelectorAll('[data-upload]')) {
+      if (!active.has(button.dataset.name)) {
+        if (chosen === button) choose(undefined);
+        button.remove();
+      }
+    }
+    for (const photo of state.galleryUploads) {
+      if (!uploadButtons.has(photo.id)) uploadButtons.set(photo.id, uploadedButton(photo));
+      const button = uploadButtons.get(photo.id);
+      if (button.parentNode !== gallery) gallery.append(button);
+    }
     const order = state.photos.length ? state.photos : originalOrder;
     const rank = photo => {
       const place = order.indexOf(photo.dataset.name);
@@ -1307,44 +1439,60 @@ if (new URLSearchParams(location.search).has('edit')) {
   function startDrag() {
     drag.active = true;
     drag.photo.classList.add('dragging');
+    tools.hidden = true;
   }
-  function endDrag() {
+  function dropTarget(event) {
+    const over = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-name]');
+    return over?.parentNode === gallery && over !== drag.photo ? over : null;
+  }
+  function endDrag(target) {
     if (!drag) return;
     clearTimeout(drag.timer);
     if (drag.active) {
       drag.photo.classList.remove('dragging');
-      savePhotoOrder();
+      drag.target?.classList.remove('drop-target');
+      if (target) {
+        const photos = [...gallery.children];
+        if (photos.indexOf(drag.photo) < photos.indexOf(target)) target.after(drag.photo);
+        else target.before(drag.photo);
+        fitPhotos();
+        savePhotoOrder();
+      }
       dragged = true;
       placeTools();
     }
     drag = undefined;
   }
   gallery.addEventListener('pointerdown', event => {
-    dragged = false;
     const photo = event.target.closest('[data-name]');
-    if (!photo || !event.isPrimary || previewing()) return;
-    drag = { photo, x: event.clientX, y: event.clientY, mouse: event.pointerType === 'mouse' };
+    if (!photo || !event.isPrimary || event.button !== 0 || previewing()) return;
+    dragged = false;
+    drag = { photo, id: event.pointerId, x: event.clientX, y: event.clientY, mouse: event.pointerType === 'mouse' };
     if (!drag.mouse) drag.timer = setTimeout(startDrag, 300);
   });
   window.addEventListener('pointermove', event => {
-    if (!drag) return;
+    if (!drag || event.pointerId !== drag.id) return;
     if (!drag.active) {
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
       if (!drag.mouse) return endDrag(); // The finger moved before the hold, so the page scrolls instead.
       startDrag();
     }
-    const over = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-name]');
-    if (over && over !== drag.photo && over.parentNode === gallery) {
-      const photos = [...gallery.children];
-      if (photos.indexOf(over) > photos.indexOf(drag.photo)) over.after(drag.photo);
-      else over.before(drag.photo);
+    const target = dropTarget(event);
+    if (drag.target !== target) {
+      drag.target?.classList.remove('drop-target');
+      target?.classList.add('drop-target');
+      drag.target = target;
     }
-    // Scroll along when the photo is held near the top of the screen or the edit panel.
     if (event.clientY < 60) scrollBy(0, -12);
     else if (event.clientY > innerHeight - panel.offsetHeight - 60) scrollBy(0, 12);
   });
-  window.addEventListener('pointerup', endDrag);
-  window.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointerup', event => {
+    if (drag?.id === event.pointerId) endDrag(drag.active && dropTarget(event));
+  });
+  window.addEventListener('pointercancel', event => {
+    if (drag?.id === event.pointerId) endDrag();
+  });
+  window.addEventListener('blur', () => endDrag());
   gallery.addEventListener('touchmove', event => {
     if (drag?.active) event.preventDefault(); // Move the photo, not the page.
   }, { passive: false });
@@ -1372,7 +1520,8 @@ if (new URLSearchParams(location.search).has('edit')) {
   // A motion this browser cannot draw is left out, rather than offered and not working.
   const eases = galleryEases.filter(([, , , curve]) => CSS.supports('transition-timing-function', curve));
   const motions = {
-    speed: ['gallerySpeed', gallerySpeeds, '--unfold-time', '0.4'], ease: ['galleryEase', eases, '--unfold-ease', 'ease-out'],
+    speed: ['gallerySpeed', gallerySpeeds, '--unfold-time', design.gallerySpeed || '0.4'],
+    ease: ['galleryEase', eases, '--unfold-ease', design.galleryEase || 'ease-out'],
   };
   if (!galleryButtonNames.has(state.galleryButton)) state.galleryButton = '';
   for (const [setting, choices] of Object.values(motions)) {
@@ -1414,9 +1563,9 @@ if (new URLSearchParams(location.search).has('edit')) {
     scrollTo({ top: scrollY + by, behavior: 'smooth' });
   }
   // How many photos each row holds, from the top, until every photo has its place; a row not yet chosen holds 2.
-  function rowsFor(sizes) {
+  function rowsFor(sizes, count = gallery.children.length) {
     const rows = [];
-    for (let left = gallery.children.length; left > 0; left -= rows.at(-1)) rows.push(sizes[rows.length] || 2);
+    for (let left = count; left > 0; left -= rows.at(-1)) rows.push(sizes[rows.length] || 2);
     return rows;
   }
   function fillRows() {
@@ -1538,7 +1687,65 @@ if (new URLSearchParams(location.search).has('edit')) {
     buttonTab = 'arrange';
     open('gallery-button');
   });
-  orderHint.after(gallerySettings);
+  const addPhotos = document.createElement('button');
+  addPhotos.type = 'button';
+  addPhotos.className = 'gallery-add';
+  addPhotos.textContent = '사진 추가';
+  orderHint.after(addPhotos, gallerySettings);
+  const uploadInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true });
+  const panelAdd = panel.querySelector('[data-add-photos]');
+  document.body.append(uploadInput);
+  for (const trigger of [addPhotos, panelAdd]) trigger.addEventListener('click', () => uploadInput.click());
+  uploadInput.addEventListener('change', async () => {
+    const files = [...uploadInput.files];
+    uploadInput.value = '';
+    if (!files.length) return;
+    addPhotos.disabled = panelAdd.disabled = true;
+    const added = [];
+    const failed = [];
+    try {
+      const cache = await caches.open(galleryCache);
+      for (const file of files) {
+        try {
+          const image = new Image();
+          const url = URL.createObjectURL(file);
+          try {
+            image.src = url;
+            await image.decode();
+            const id = crypto.randomUUID();
+            await cache.put('/wedding-gallery/' + id, new Response(file, { headers: { 'Content-Type': file.type } }));
+            added.push({ id, name: file.name, width: image.naturalWidth, height: image.naturalHeight });
+          } finally { URL.revokeObjectURL(url); }
+        } catch { failed.push(file.name); }
+      }
+      if (clearing) return;
+      open('main');
+      if (added.length) {
+        const previous = { galleryUploads: state.galleryUploads, photos: state.photos, galleryRows: state.galleryRows };
+        state.galleryUploads = [...state.galleryUploads, ...added];
+        state.photos = [...Array.from(gallery.children, button => button.dataset.name), ...added.map(photo => photo.id)];
+        if (state.galleryRows.length) state.galleryRows = rowsFor(state.galleryRows, state.photos.length);
+        try { save(); }
+        catch (error) {
+          Object.assign(state, previous);
+          await Promise.all(added.map(photo => cache.delete('/wedding-gallery/' + photo.id)));
+          throw error;
+        }
+        applyPhotoOrder();
+        applyGalleryButton();
+        const first = uploadButtons.get(added[0].id);
+        first.scrollIntoView({ block: 'center' });
+        choose(first);
+      }
+      tell((added.length ? `사진 ${added.length}장을 추가했어요. ` : '') +
+        (failed.length ? '읽거나 저장하지 못한 파일: ' + failed.join(', ') : '사진을 선택해 순서를 바꿀 수 있어요.'));
+    } catch {
+      open('main');
+      tell('사진을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+    } finally {
+      addPhotos.disabled = panelAdd.disabled = false;
+    }
+  });
 
   // Story pictures: each can be swapped for a photo from this device. Like added fonts,
   // the photos are kept in the browser's cache storage, one set per edition.
@@ -1621,7 +1828,9 @@ if (new URLSearchParams(location.search).has('edit')) {
 
   // Starting over and leaving both erase this edition's changes, after asking first.
   async function clearEdits() {
+    clearing = true;
     localStorage.removeItem(storageKey);
+    await window.caches?.delete(galleryCache);
     const shelf = await pictureShelf;
     for (const keepsake of keepsakes) await shelf?.delete(pictureAddress(keepsake));
   }

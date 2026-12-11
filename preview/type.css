@@ -1,4 +1,9 @@
 @font-face { font-family: "Cafe24 Oneprettynight"; src: url("fonts/cafe24-oneprettynight.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Nanum SonPyeonJiCe"; src: url("fonts/nanum-sonpyeonji.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Nanum MiRaeNaMu"; src: url("fonts/nanum-miraenamu.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Nanum SeongSirCe"; src: url("fonts/nanum-seongsir.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: NanumSquareRound; src: url("fonts/nanum-square-round.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Gowun Dodum"; src: url("fonts/gowun-dodum.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Single Day"; src: url("fonts/single-day.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Jeju Myeongjo"; src: url("fonts/jeju-myeongjo.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "MaruBuri"; src: url("fonts/maru-buri.woff2") format("woff2"); font-display: swap; }

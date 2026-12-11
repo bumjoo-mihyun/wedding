@@ -45,7 +45,7 @@
       <g transform="translate(${-gap} 0)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <path d="M${start} C${c1} ${c2} ${end}"/>
         <path d="M-4.5 2.16 L0 0 L-4.5 -2.16" transform="translate(${end}) rotate(${angle})"/>
-      </g></svg><span class="music-guide-label" id="music-guide-label">오른쪽 위 <b>▶</b>를 누르면 음악이 재생돼요.</span>`;
+      </g></svg><span class="music-guide-label" id="music-guide-label">화면을 한 번 톡 누르면 음악이 시작돼요.</span>`;
     button.append(guide);
     button.setAttribute('aria-describedby', 'music-guide-label');
   }
@@ -108,6 +108,15 @@
     if (off || autoplayBlocked) display('off');
     else play(true);
   }
+  function retryOnInteraction(event) {
+    if (!event.isTrusted || !autoplayBlocked || off || button.contains(event.target)) return;
+    // Try the first scroll once. A webview that requires a tap can still start on touchend or click.
+    if (event.type === 'scroll') document.removeEventListener('scroll', retryOnInteraction);
+    play();
+  }
+  document.addEventListener('scroll', retryOnInteraction, { passive: true });
+  document.addEventListener('touchend', retryOnInteraction, { passive: true, capture: true });
+  document.addEventListener('click', retryOnInteraction, true);
   document.addEventListener('wedding-opening-start', () => {
     if (autoplayBlocked && audio.paused && !off) showGuide();
   }, { once: true });

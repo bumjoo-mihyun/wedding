@@ -1,6 +1,8 @@
 'use strict';
 
 const theme = document.body.className;
+const design = submittedEditions[theme];
+const designFonts = new Map(fontChoices);
 // Each story entry has its date, photo and wording. A note keeps its beginnings in small type.
 const storyWithNotes = [
   ['2023. 07', 'meeting', '첫 만남', 'in 대회장'],
@@ -76,13 +78,7 @@ const photoDescriptions = {
 };
 // Every thumbnail is 520px wide; its height lets the gallery hold the photo's own shape before it loads.
 const thumbHeights = { ring: 780, rackets: 780, 'forest-road': 781, camellias: 347, 'garden-sequence': 650, shore: 780, 'sunset-sequence': 650 };
-const leadPhotos = {
-  camellia: ['camellias', 'garden-sequence'],
-  film: ['sunset-sequence', 'shore'],
-  forest: ['forest-road'],
-};
-const photoOrder = new Set([...(leadPhotos[theme] || []), ...Object.keys(photoDescriptions)]);
-const photos = Array.from(photoOrder, name => [name, photoDescriptions[name]]);
+const photos = design.photos.map(name => [name, photoDescriptions[name]]);
 const titles = {
   original: ['저희, 결혼합니다', '결혼하는 날', '우리의 이야기', '갤러리'],
   camellia: ['저희, 결혼합니다', '결혼하는 날', '우리의 기록', '갤러리'],
@@ -210,8 +206,8 @@ const sections = {
   gallery: `<section id="gallery" class="gallery" aria-labelledby="gallery-title">
     <h2 id="gallery-title">${galleryTitle}</h2>
     <div class="photo-fold"><div class="photographs" id="gallery-edge-check">
-      ${photos.map(([photo, description], index) => `
-        <button type="button" data-photo="${index}" data-name="${photo}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
+      ${photos.map(([photo, description]) => `
+        <button type="button" data-full="../assets/${photo}.webp" data-name="${photo}" class="photo photo-${photo}" aria-label="${description}, 전체 화면으로 보기" aria-haspopup="dialog">
           <img src="../assets/thumb-${photo}.webp" width="520" height="${thumbHeights[photo]}" alt="${description}" loading="lazy" decoding="async">
         </button>`).join('')}
     </div></div>
@@ -221,19 +217,95 @@ const sections = {
 document.querySelector('#letter').innerHTML = sectionOrder.map(name => sections[name]).join('') + `
   <dialog class="viewer" aria-label="결혼 사진 크게 보기">
     <div class="viewer-top" tabindex="-1" autofocus><button type="button" class="viewer-close" aria-label="사진 닫기">×</button></div>
-    <figure><div class="photo-strip">
-      ${photos.map(([name, description]) => `
-        <div class="photo-slide" aria-hidden="true">
-          <img src="../assets/thumb-${name}.webp" alt="" loading="lazy">
-          <img data-src="../assets/${name}.webp" alt="${description}">
-        </div>`).join('')}
-    </div></figure>
+    <figure><div class="photo-strip"></div></figure>
     <div class="viewer-nav">
       <button type="button" class="previous" aria-label="이전 사진">‹</button>
       <p class="photo-count" aria-live="polite"></p>
       <button type="button" class="next" aria-label="다음 사진">›</button>
     </div>
   </dialog>`;
+
+// The editor reads these runs as the starting design. Keep the original wording as the key
+// so an existing draft can still replace a caption after its printed wording changes.
+function applySubmittedWording() {
+  const seen = new Map();
+  const read = node => node.nodeType === Node.TEXT_NODE ? node.data : node.nodeName === 'BR' ? '\n' : Array.from(node.childNodes, read).join('');
+  const lines = words => words.split('\n').flatMap((line, i) => i ? [document.createElement('br'), line] : [line]);
+  const wording = '.forest-heading p > span, .camellia-cover h1 > span, #letter h2, .letter-copy, .parent-name, .family strong, .milestone time, .milestone p';
+  for (const element of document.querySelectorAll(wording)) {
+    const original = element.dataset.editOriginal ?? read(element).trim();
+    const count = (seen.get(original) || 0) + 1;
+    seen.set(original, count);
+    const key = count === 1 ? original : `${original} (${count})`;
+    const replacement = design.text[key];
+    if (replacement !== undefined) {
+      element.dataset.editOriginal = original;
+      element.replaceChildren(...lines(replacement));
+    }
+    const font = design.fonts?.[key];
+    const size = design.sizes?.[key];
+    const color = design.colors?.[key];
+    if (font) {
+      element.style.setProperty('--word-font', designFonts.get(font)[1]);
+      element.classList.add('design-font');
+    }
+    if (size) {
+      element.style.setProperty('--word-size', parseFloat(getComputedStyle(element).fontSize) * size / 100 + 'px');
+      element.classList.add('design-size');
+    }
+    if (color) {
+      element.style.setProperty('--word-color', color);
+      element.classList.add('design-color');
+    }
+    const runs = design.parts[key];
+    if (runs) {
+      const text = read(element);
+      const content = [];
+      let at = 0;
+      for (const { text: words, ...look } of runs) {
+        const start = text.indexOf(words, at);
+        if (start < 0) continue;
+        const span = document.createElement(look.small ? 'small' : 'span');
+        span.className = 'edit-part';
+        Object.assign(span.dataset, look);
+        span.append(...lines(words));
+        if (look.font) span.style.fontFamily = designFonts.get(look.font)[1] + ', var(--serif)';
+        if (look.color) span.style.color = look.color;
+        if (look.size) span.style.fontSize = (look.small ? .75 : 1) * Number(look.size) / 100 + 'em';
+        content.push(...lines(text.slice(at, start)), span);
+        at = start + words.length;
+      }
+      element.replaceChildren(...content, ...lines(text.slice(at)));
+    }
+    const image = element.closest('.milestone')?.previousElementSibling?.querySelector('img');
+    if (image && replacement !== undefined) image.alt = replacement.replace(/\s+/g, ' ') + ' 기념사진';
+  }
+}
+applySubmittedWording();
+
+if (design.titleFont) document.body.style.setProperty('--title-font', designFonts.get(design.titleFont)[1]);
+if (design.inks?.accent) document.body.style.setProperty('--design-accent', design.inks.accent);
+for (const [key, color] of Object.entries(design.papers || {})) {
+  if (key === 'page') document.body.style.setProperty('--design-page', color);
+  else document.getElementById(key).style.setProperty('--section-paper', color);
+}
+if (design.moves) cover.style.setProperty('--moon-words-y', design.moves['Will You Marry Me? 그림'][1] + 'cqw');
+
+// Keep the family separator as editable text, with a legible glyph even in the handwritten fonts.
+function markFamilyDots(element) {
+  if (!element.matches('.parent-name')) return;
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    if (/[·•]/.test(text.data) && !text.parentElement.closest('.family-dot')) nodes.push(text);
+  }
+  for (const text of nodes) {
+    text.replaceWith(...text.data.split(/([·•])/).map(piece => /^[·•]$/.test(piece)
+      ? Object.assign(document.createElement('span'), { className: 'family-dot', textContent: piece }) : piece));
+  }
+}
+document.querySelectorAll('.parent-name').forEach(markFamilyDots);
 
 // Only the date is public. Count down to the start of that date in Brisbane (UTC+10).
 const weddingDay = Date.parse('2027-03-27T00:00:00+10:00');
@@ -275,7 +347,9 @@ let photosOpen = false;
 // Edit mode can lay the photos out in rows instead, saying how many each row holds from the top (2 when it does
 // not say). The photos in a row share one height and keep their shapes, so a wider one takes more of the row;
 // a last row with room to spare keeps its photos as tall as a full one would be, in the middle.
-let photoRows = [];
+let photoRows = design.galleryRows || [];
+if (design.gallerySpeed) photoFold.parentElement.style.setProperty('--unfold-time', design.gallerySpeed + 's');
+if (design.galleryEase) photoFold.parentElement.style.setProperty('--unfold-ease', design.galleryEase);
 function fitPhotos() {
   const look = getComputedStyle(photographs);
   const rowGap = parseFloat(look.getPropertyValue('--row-gap'));
@@ -375,7 +449,7 @@ photographs.addEventListener('focusin', event => {
 const viewer = document.querySelector('.viewer');
 const frame = viewer.querySelector('figure');
 const photoCount = viewer.querySelector('.photo-count');
-const slides = [...frame.querySelectorAll('.photo-slide')];
+let slides = [];
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const pageThemeColor = themeColor.content;
 let gallery;
@@ -406,7 +480,7 @@ function finishDrag(swiper, event) {
   if (quick && Math.abs(distance) >= 24) step = distance < 0 ? 1 : -1;
   else if (Math.abs(reach) >= swiper.width * .4) step = reach < 0 ? 1 : -1;
   // Advance from the selected photo even when the preceding animation is still moving.
-  const index = (startIndex + step + photos.length) % photos.length;
+  const index = (startIndex + step + slides.length) % slides.length;
   glide(swiper, swiper.slides.indexOf(slides[index]), speed);
 }
 
@@ -432,7 +506,7 @@ function glide(swiper, index, speed) {
 
 function showSlide(swiper) {
   const position = swiper.realIndex;
-  const count = (position + 1) + ' / ' + photos.length;
+  const count = (position + 1) + ' / ' + slides.length;
   if (photoCount.textContent !== count) photoCount.textContent = count;
   slides.forEach((slide, index) => {
     const current = index === position;
@@ -440,7 +514,7 @@ function showSlide(swiper) {
     const image = slide.lastElementChild;
     image.classList.toggle('current-photo', current);
     const distance = Math.abs(index - position);
-    if ((distance <= 1 || distance === photos.length - 1) && !image.hasAttribute('src')) {
+    if ((distance <= 1 || distance === slides.length - 1) && !image.hasAttribute('src')) {
       image.src = image.dataset.src;
     }
   });
@@ -451,17 +525,34 @@ viewer.addEventListener('touchstart', event => {
 }, { passive: false });
 
 document.querySelector('.photographs').addEventListener('click', event => {
-  const button = event.target.closest('[data-photo]');
+  const button = event.target.closest('.photo');
   if (!button || viewer.open) return;
   if (event.detail > 0 && document.activeElement === button) button.blur();
   themeColor.content = getComputedStyle(viewer).backgroundColor;
   document.documentElement.classList.add('viewing-photo');
   viewer.showModal();
   gallery?.destroy();
+  const buttons = [...photographs.children];
+  slides = buttons.map(photo => {
+    const thumb = photo.querySelector('img');
+    const slide = document.createElement('div');
+    slide.className = 'photo-slide';
+    slide.setAttribute('aria-hidden', 'true');
+    const preview = new Image();
+    preview.loading = 'lazy';
+    preview.alt = '';
+    preview.src = thumb.src;
+    const full = new Image();
+    full.alt = thumb.alt;
+    full.dataset.src = photo.dataset.full || thumb.src;
+    slide.append(preview, full);
+    return slide;
+  });
+  frame.querySelector('.photo-strip').replaceChildren(...slides);
   gallery = new Swiper(frame, {
     wrapperClass: 'photo-strip',
     slideClass: 'photo-slide',
-    initialSlide: Number(button.dataset.photo),
+    initialSlide: buttons.indexOf(button),
     loop: true,
     loopAdditionalSlides: 1,
     loopPreventsSliding: false,
