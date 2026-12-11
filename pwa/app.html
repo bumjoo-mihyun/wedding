@@ -4,74 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f6f1e9">
   <title>범주와 미현의 청첩장</title>
-  <meta name="theme-color" content="#f3eee5">
-  <meta property="og:url" content="https://bumjoo-mihyun.github.io/wedding/pwa/">
-  <meta property="og:title" content="범주 ♥︎ 미현 결혼합니다">
-  <meta property="og:description" content="2027년 3월 27일 토요일 · Brisbane, Australia">
-  <meta property="og:image" content="https://bumjoo-mihyun.github.io/wedding/assets/share-photos.jpg">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <style>
-    body { margin: 0; min-height: 100svh; display: grid; place-items: center; text-align: center; background: #f3eee5; color: #40382f; }
-    main { padding: 24px; }
-    h1 { font-size: 1.5rem; }
-    a { color: inherit; }
+    * { box-sizing: border-box; }
+    html { background: #f6f1e9; color: #3d342d; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom)); }
+    main { width: min(100%, 352px); text-align: center; }
+    img { width: 100%; height: clamp(200px, 44svh, 368px); display: block; object-fit: cover; object-position: 50% 73%; border: 6px solid #fffdf9; box-shadow: 0 2px 8px #5036221a; }
+    h1 { margin: clamp(20px, 4svh, 32px) 0 12px; font: 500 36px/1.35 "AppleMyungjo", "Batang", serif; }
+    h1 span { margin-inline: .15em; color: #956d55; font: italic 24px Georgia, serif; }
+    p { margin: 0; font-size: 15px; line-height: 1.65; }
+    .place { color: #766252; font: italic 16px/1.6 Georgia, serif; }
+    a { display: block; margin-top: clamp(20px, 4svh, 32px); padding: 15px; border-radius: 6px; background: #505741; color: #fff; text-decoration: none; font-weight: 600; touch-action: manipulation; }
+    a:focus-visible { outline: 3px solid #9a6942; outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main>
-    <h1>범주와 미현의 청첩장</h1>
-    <p>2027년 3월 27일 토요일 · Brisbane, Australia</p>
-    <p id="retry" hidden>연결을 확인하고 <a href="./app.html">청첩장을 다시 열어 주세요.</a></p>
-    <noscript>사진과 청첩장을 보려면 JavaScript를 켜 주세요.</noscript>
+    <img src="../preview/assets/thumb-shore.webp" width="520" height="780" alt="노을이 비치는 해변을 손잡고 걷는 범주와 미현">
+    <h1>범주 <span>&amp;</span> 미현</h1>
+    <p><time datetime="2027-03-27">2027년 3월 27일 토요일</time></p>
+    <p class="place" lang="en">Brisbane, Australia</p>
+    <a href="./invitation.html">청첩장 열기</a>
   </main>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(error => console.warn(error));
     }
-
-    (async () => {
-      const editions = ['forest', 'original', 'camellia', 'postcard', 'film'];
-      const key = 'wedding-pwa-seen';
-      let seen = [];
-      try {
-        const saved = JSON.parse(localStorage.getItem(key));
-        if (Array.isArray(saved)) seen = saved;
-      } catch {}
-      let remaining = editions.filter(name => !seen.includes(name));
-      if (!remaining.length) {
-        remaining = editions.filter(name => name !== seen.at(-1));
-        seen = [];
-      }
-
-      const edition = remaining[Math.floor(Math.random() * remaining.length)];
-      const folder = new URL('../preview/' + edition + '/', location.href);
-      try {
-        const response = await fetch(folder, { cache: 'no-cache' });
-        if (!response.ok) throw new Error(response.status);
-        const page = await response.text();
-        // Keep the app links on the top-level invitation after its base changes to the edition folder.
-        const appLinks = [...document.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]')]
-          .map(link => {
-            const copy = link.cloneNode();
-            copy.href = link.href;
-            return copy.outerHTML;
-          }).join('');
-        const invitation = page
-          .replace('<html lang="ko">', '<html lang="ko" data-guest>')
-          .replace('<head>', '<head><base href="' + folder.href + '">' + appLinks)
-          .replace(/<title>[^<]*<\/title>/, '<title>' + document.title + '</title>')
-          .replace(/(<meta property="og:url" content=")[^"]*/, '$1' + document.querySelector('meta[property="og:url"]').content);
-        try { localStorage.setItem(key, JSON.stringify([...seen, edition])); } catch {}
-        history.replaceState(null, '', location.pathname);
-        document.open();
-        document.write(invitation);
-        document.close();
-      } catch {
-        document.getElementById('retry').hidden = false;
-      }
-    })();
   </script>
 </body>
 </html>
