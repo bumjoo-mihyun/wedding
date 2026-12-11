@@ -3,7 +3,7 @@
   "name": "범주와 미현의 청첩장",
   "short_name": "범주와 미현",
   "lang": "ko",
-  "start_url": "./",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3eee5",
