@@ -1859,6 +1859,13 @@ if (new URLSearchParams(location.search).has('edit')) {
     button.addEventListener('click', () => changePicture(keepsake));
     keepsake.append(button);
   }
+  // The story's own pictures lead the list of photos to choose from; loaded now, they know their shapes by then.
+  const storyPictures = keepsakes.map(keepsake => {
+    const picture = new Image();
+    picture.src = `../assets/${keepsake.dataset.picture}.webp`;
+    picture.alt = keepsake.querySelector('img').alt;
+    return [keepsake.dataset.picture, picture];
+  });
   pictureShelf?.then(async shelf => {
     for (const keepsake of keepsakes) {
       const saved = await shelf.match(pictureAddress(keepsake));
@@ -1866,9 +1873,13 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
   });
   async function changePicture(keepsake) {
-    // This edition's gallery first, then the photos left out of it.
+    // The story's own pictures, then this edition's gallery, then the photos left out of it.
     const ids = [...new Set([...Array.from(gallery.children, photo => photo.dataset.name), ...Object.keys(photoDescriptions)])]
       .filter(id => id in photoDescriptions);
+    const choices = [
+      ...storyPictures.map(([id, picture]) => [id, picture.src, picture.naturalWidth || 420, picture.naturalHeight || 420, picture.alt]),
+      ...ids.map(id => [id, `../assets/thumb-${id}.webp`, 520, thumbHeights[id], photoDescriptions[id]]),
+    ];
     // '뒤로' from the framing comes back to the list, scrolled where it was.
     let scrolled = 0;
     let choice, file, image, area;
@@ -1880,7 +1891,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       const choosing = showDialog(`
         <h2>사진 고르기</h2><p>청첩장 사진 중에서 고르거나, 이 기기의 사진을 골라요.</p>
         <form method="dialog">
-          <div class="edit-picture-choices"><div>${ids.map(id => `<button value="${id}"><img src="../assets/thumb-${id}.webp" width="520" height="${thumbHeights[id]}" alt="${photoDescriptions[id].replaceAll('"', '&quot;')}" loading="lazy"></button>`).join('')}</div></div>
+          <div class="edit-picture-choices"><div>${choices.map(([id, src, width, height, alt]) => `<button value="${id}"><img src="${src}" width="${width}" height="${height}" alt="${alt.replaceAll('"', '&quot;')}" loading="lazy"></button>`).join('')}</div></div>
           <button value="">취소</button><button value="device" class="edit-dialog-ok">이 기기에서 고르기</button>
         </form>`);
       const list = dialog.querySelector('.edit-picture-choices');
