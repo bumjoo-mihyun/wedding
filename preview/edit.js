@@ -1869,33 +1869,41 @@ if (new URLSearchParams(location.search).has('edit')) {
     // This edition's gallery first, then the photos left out of it.
     const ids = [...new Set([...Array.from(gallery.children, photo => photo.dataset.name), ...Object.keys(photoDescriptions)])]
       .filter(id => id in photoDescriptions);
-    const picked = new Promise(resolve => {
-      pictureInput.onchange = () => resolve(pictureInput.files[0]);
-      pictureInput.oncancel = () => resolve();
-    });
-    const choosing = showDialog(`
-      <h2>사진 고르기</h2><p>청첩장 사진 중에서 고르거나, 이 기기의 사진을 골라요.</p>
-      <form method="dialog">
-        <div class="edit-picture-choices">${ids.map(id => `<button value="${id}"><img src="../assets/thumb-${id}.webp" alt="${photoDescriptions[id].replaceAll('"', '&quot;')}" loading="lazy"></button>`).join('')}</div>
-        <button value="">취소</button><button value="device" class="edit-dialog-ok">이 기기에서 고르기</button>
-      </form>`);
-    // The file chooser opens from the tap itself, as Safari requires.
-    dialog.querySelector('[value="device"]').addEventListener('click', () => pictureInput.click());
-    const choice = await choosing;
-    if (!choice) return;
-    const file = choice === 'device' && await picked;
-    pictureInput.value = '';
-    if (choice === 'device' && !file) return;
-    const image = new Image();
-    image.src = file ? URL.createObjectURL(file) : `../assets/${choice}.webp`;
-    try {
-      await image.decode();
-    } catch {
-      tell('사진을 읽지 못했어요. jpg나 png 사진인지 확인해 주세요.');
-      return;
-    }
-    const area = await frameArea(image);
-    if (file) URL.revokeObjectURL(image.src);
+    // '뒤로' from the framing comes back to the list, scrolled where it was.
+    let scrolled = 0;
+    let choice, file, image, area;
+    do {
+      const picked = new Promise(resolve => {
+        pictureInput.onchange = () => resolve(pictureInput.files[0]);
+        pictureInput.oncancel = () => resolve();
+      });
+      const choosing = showDialog(`
+        <h2>사진 고르기</h2><p>청첩장 사진 중에서 고르거나, 이 기기의 사진을 골라요.</p>
+        <form method="dialog">
+          <div class="edit-picture-choices"><div>${ids.map(id => `<button value="${id}"><img src="../assets/thumb-${id}.webp" width="520" height="${thumbHeights[id]}" alt="${photoDescriptions[id].replaceAll('"', '&quot;')}" loading="lazy"></button>`).join('')}</div></div>
+          <button value="">취소</button><button value="device" class="edit-dialog-ok">이 기기에서 고르기</button>
+        </form>`);
+      const list = dialog.querySelector('.edit-picture-choices');
+      list.scrollTop = scrolled;
+      list.addEventListener('scroll', () => { scrolled = list.scrollTop; });
+      // The file chooser opens from the tap itself, as Safari requires.
+      dialog.querySelector('[value="device"]').addEventListener('click', () => pictureInput.click());
+      choice = await choosing;
+      if (!choice) return;
+      file = choice === 'device' && await picked;
+      pictureInput.value = '';
+      if (choice === 'device' && !file) return;
+      image = new Image();
+      image.src = file ? URL.createObjectURL(file) : `../assets/${choice}.webp`;
+      try {
+        await image.decode();
+      } catch {
+        tell('사진을 읽지 못했어요. jpg나 png 사진인지 확인해 주세요.');
+        return;
+      }
+      area = await frameArea(image);
+      if (file) URL.revokeObjectURL(image.src);
+    } while (area === 'back');
     if (!area) return;
     // Phone photos are large; a square of at most 800 pixels is plenty for these little frames.
     const [x, y, side] = area;
@@ -1922,7 +1930,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       <h2>보일 부분 정하기</h2><p>사진을 끌어서 옮기고, 막대로 크게 해요.</p>
       <div class="edit-crop"></div>
       <input type="range" class="edit-crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="사진 크기">
-      <form method="dialog"><button value="">취소</button><button value="yes" class="edit-dialog-ok">이 부분으로</button></form>`);
+      <form method="dialog"><button value="back">뒤로</button><button value="yes" class="edit-dialog-ok">이 부분으로</button></form>`);
     const frame = dialog.querySelector('.edit-crop');
     const zoom = dialog.querySelector('.edit-crop-zoom');
     image.draggable = false;
@@ -1956,7 +1964,8 @@ if (new URLSearchParams(location.search).has('edit')) {
       frame.addEventListener('pointermove', drag);
       frame.addEventListener('lostpointercapture', () => frame.removeEventListener('pointermove', drag), { once: true });
     });
-    return await choosing === 'yes' && [-left / scale, -top / scale, size / scale];
+    const answer = await choosing; // 'back', or '' when closed with Esc
+    return answer === 'yes' ? [-left / scale, -top / scale, size / scale] : answer;
   }
 
   // The story's dates, wording and pictures as they are here can be carried to every other edition at once.
