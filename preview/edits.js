@@ -516,10 +516,13 @@ function changeList(saved, pictures, fontName, name) {
 // An edition open in edit mode passes its own state, which has already let go of wording no longer on the page.
 async function gatherEdits(open = {}) {
   const keys = async shelf => (await (await window.caches?.open(shelf))?.keys()) || [];
+  // A story picture framed from the invitation's own photo needs no file: its name and the part shown are enough.
   const pictures = {};
-  for (const request of await keys('wedding-photos')) {
+  const pictureShelf = await window.caches?.open('wedding-photos');
+  for (const request of (await pictureShelf?.keys()) || []) {
     const [, , name, picture] = new URL(request.url).pathname.split('/');
-    (pictures[name] ||= []).push(picture);
+    const from = (await pictureShelf.match(request))?.headers.get('X-Picture-From');
+    (pictures[name] ||= []).push(from ? { picture, ...JSON.parse(decodeURIComponent(from)) } : picture);
   }
   const fontNames = new Map(fontChoices.map(([id, [name]]) => [id, name]));
   for (const request of await keys('wedding-fonts')) {
@@ -563,7 +566,7 @@ async function gatherEdits(open = {}) {
     summary: drafts.map(draft => `${editions[draft.name]}: ${draft.list.join(', ')}`),
     text: drafts.length ? `[청첩장 고친 내용 · ${report.map(draft => draft.edition).join(' · ')}]\n${JSON.stringify(report, null, 2)}` : '',
     files: [
-      drafts.some(draft => draft.pictures.length || includedUploads(draft.saved).length) && '사진 파일',
+      drafts.some(draft => draft.pictures.some(picture => !picture.photo) || includedUploads(draft.saved).length) && '사진 파일',
       drafts.some(({ saved }) => [saved.titleFont, saved.bodyFont, ...Object.values(saved.fonts), ...Object.values(saved.parts).flat().map(part => part.font || '')]
         .some(id => id.startsWith('upload-'))) && '직접 넣은 폰트 파일',
     ].filter(Boolean).join('과 '),

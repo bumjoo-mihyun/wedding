@@ -34,6 +34,7 @@ const story = stories[theme] || storyWithNotes;
 const previousStoryWords = {
   meeting: '첫 만남&#10;in 대회장', trip: '첫 여행&#10;to Sydney', tournament: '첫 대회&#10;in Jeju',
 };
+const oldStoryWords = (image, edition = theme) => (edition === 'postcard' || edition === 'film') && previousStoryWords[image];
 const part = (words, { size, color, font, small } = {}) => {
   const tag = small ? 'small' : 'span';
   const families = { barunpen: 'NanumBarunpen', ridibatang: 'RIDIBatang', suit: 'SUIT' };
@@ -64,7 +65,7 @@ const storyLettering = {
     thousand: part('1000일,', { size: 120 }) + '<br>' + part('그리고 결혼', { size: 90 }),
   },
 };
-const timelineWording = (image, name, note) => storyLettering[theme]?.[image]
+const timelineWording = (image, name, note, edition = theme) => storyLettering[edition]?.[image]
   ?? name.replaceAll('\n', '<br>') + (note ? `${note.startsWith('\n') ? '<br>' : ' '}<small>${note.trim()}</small>` : '');
 
 const photoDescriptions = {
@@ -251,7 +252,7 @@ const sections = {
         <li>
           <span class="waypoint" aria-hidden="true"></span>
           <div class="keepsake"><img src="../assets/story-${image}.webp" alt="${[name, note].filter(Boolean).join(' ').replace(/\s+/g, ' ')} 기념사진" loading="lazy"></div>
-          <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p${(theme === 'postcard' || theme === 'film') && previousStoryWords[image] ? ` data-edit-original="${previousStoryWords[image]}"` : ''}>${timelineWording(image, name, note)}</p></div>
+          <div class="milestone"><time datetime="${date.replace('. ', '-')}">${date}</time><p${oldStoryWords(image) ? ` data-edit-original="${oldStoryWords(image)}"` : ''}>${timelineWording(image, name, note)}</p></div>
         </li>`).join('')}
       </ol>
     </div>

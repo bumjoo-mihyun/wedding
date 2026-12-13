@@ -618,7 +618,7 @@ body.film .milestone p { font-family: "Nanum GaRamYeonGgoc", var(--serif); }
 }
 .edit-preview [data-edit] { outline: none; cursor: auto; }
 .edit-preview .photo { cursor: pointer; }
-.edit-preview :is(.edit-panel, .edit-tools, .keepsake-change, .edit-order-hint, .top-links) { display: none; }
+.edit-preview :is(.edit-panel, .edit-tools, .keepsake-change, .story-apply, .edit-order-hint, .top-links) { display: none; }
 .edit-preview .photographs .photo::after, .edit-choosing-button .photographs .photo::after { content: none; }
 .edit-return {
   position: fixed; z-index: 7; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50%;
@@ -754,6 +754,10 @@ span.edit-part { display: inline; font: inherit; }
   position: absolute; inset: 0; display: flex; align-items: end; justify-content: center;
   padding: 0 0 10px; border: 0; background: none;
 }
+.story-apply {
+  display: block; margin: 28px auto 0; min-height: 44px; padding: 0 18px; border: 1px solid #2f2a2666; border-radius: 22px;
+  background: #fffdf8cc; color: #2f2a26; font: 600 14px var(--sans);
+}
 .keepsake-change span { padding: 4px 10px; border-radius: 12px; background: #2f2a26d9; color: #f6f1e8; font: 12px/1.4 var(--sans); white-space: nowrap; }
 
 /* Guide and questions */
@@ -773,4 +777,13 @@ span.edit-part { display: inline; font: inherit; }
 .edit-dialog form { display: flex; gap: 8px; margin-top: 20px; }
 .edit-dialog form button { flex: 1; min-height: 48px; border: 1px solid #d8cfc4; border-radius: 12px; background: transparent; font: 600 15px var(--sans); }
 .edit-dialog .edit-dialog-ok { border-color: #2f2a26; background: #2f2a26; color: #f6f1e8; }
+.edit-dialog form:has(.edit-picture-choices) { flex-wrap: wrap; }
+.edit-dialog .edit-picture-choices {
+  flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-height: min(52vh, 420px); overflow-y: auto;
+}
+.edit-dialog .edit-picture-choices button { min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; }
+.edit-picture-choices img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.edit-crop { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: #0000000d; touch-action: none; cursor: grab; }
+.edit-crop img { position: absolute; max-width: none; height: auto; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.edit-crop-zoom { display: block; width: 100%; margin-top: 14px; accent-color: #2f2a26; }
 .edit-dialog .edit-dialog-danger { border-color: #b4412f; background: #b4412f; color: #fff; }

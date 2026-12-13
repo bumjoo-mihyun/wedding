@@ -165,18 +165,18 @@ if (new URLSearchParams(location.search).has('edit')) {
     dialog.innerHTML = html;
     dialog.returnValue = '';
     dialog.showModal();
-    return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true }));
+    return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true }));
   }
   const ask = (title, message, yes) => showDialog(`
     <h2>${title}</h2><p>${message}</p>
-    <form method="dialog"><button value="">취소</button><button value="yes" class="edit-dialog-danger">${yes}</button></form>`);
+    <form method="dialog"><button value="">취소</button><button value="yes" class="edit-dialog-danger">${yes}</button></form>`).then(answer => answer === 'yes');
   const storyTitle = document.querySelector('#story-title')?.textContent.trim() || '이야기';
   function showGuide() {
     showDialog(`
       <h2>이렇게 고쳐요</h2>
       <ol>
         <li><span><b>글자를 누르면</b> 바로 고칠 수 있어요. 위에 뜨는 버튼으로 그 글자만 크기와 색상을 바꾸고, ‘서식’에서 폰트와 굵기·기울임·밑줄을 골라요. 몇 글자만 바꾸려면 그 글자들을 선택한 뒤 버튼을 눌러요. 표지 글씨와 공유하기 버튼은 끌어서 바로 자리를 옮기고, 그림 글씨는 두 손가락으로 크기도 바꾸고 색상도 바꿔요. 전체 폰트와 색은 아래 '폰트·색'에서 한 번에 바꿔요.</span></li>
-        <li><span><b>갤러리의 ‘사진 추가’</b>로 여러 장을 넣고, 꾹 누른 채 끌어서 순서를 옮겨요. 사진을 누르면 나오는 앞으로 · 뒤로 버튼도 써요. <span data-story></span> 사진은 '사진 바꾸기'로 다른 사진을 넣어요.</span></li>
+        <li><span><b>갤러리의 ‘사진 추가’</b>로 여러 장을 넣고, 꾹 누른 채 끌어서 순서를 옮겨요. 사진을 누르면 나오는 앞으로 · 뒤로 버튼도 써요. <span data-story></span> 사진은 '사진 바꾸기'로 청첩장 사진이나 이 기기의 사진을 고르고, 보일 부분을 정해요.</span></li>
         <li><span><b>다 고쳤으면 '보내기'</b>에서 '복사하기'를 누르고, 청첩장을 만들어준 분께 보내주세요. 다른 시안에서 고친 내용도 한 번에 복사돼요.</span></li>
       </ol>
       <p>고친 내용은 이 기기에만 저장되고 손님에게는 보이지 않아요. 잘못 고쳤으면 Ctrl+Z(맥은 ⌘Z)로 되돌려요. 편집 모드를 종료하면 고친 내용이 지워져요.</p>
@@ -1839,26 +1839,16 @@ if (new URLSearchParams(location.search).has('edit')) {
     }
   });
 
-  // Story pictures: each can be swapped for a photo from this device. Like added fonts,
-  // the photos are kept in the browser's cache storage, one set per edition.
+  // Story pictures: each can be swapped for one of the invitation's own photos or a photo from this device, and framed
+  // by dragging it and making it bigger. Like added fonts, the framed copy is kept in the browser's cache storage,
+  // one set per edition, with where it came from and the part shown, so the sent text can say so (see edits.js).
   const pictureShelf = window.caches?.open('wedding-photos');
-  const pictureAddress = keepsake => `/wedding-photos/${theme}/${keepsake.dataset.picture}`;
+  const pictureAddress = (keepsake, edition = theme) => `/wedding-photos/${edition}/${keepsake.dataset.picture}`;
   const keepsakes = [...document.querySelectorAll('.keepsake')];
   const pictureInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', className: 'sr-only' });
   document.body.append(pictureInput);
-  let changing;
   function showPicture(keepsake, picture) {
     keepsake.querySelector('img').src = URL.createObjectURL(picture);
-  }
-  // Phone photos are large; a smaller copy is plenty for these little frames.
-  async function shrink(file) {
-    const image = await createImageBitmap(file);
-    const scale = Math.min(1, 800 / Math.max(image.width, image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
   }
   for (const keepsake of keepsakes) {
     keepsake.dataset.picture = keepsake.querySelector('img').src.split('/').pop().split('.')[0];
@@ -1866,10 +1856,7 @@ if (new URLSearchParams(location.search).has('edit')) {
     button.type = 'button';
     button.className = 'keepsake-change';
     button.innerHTML = '<span>사진 바꾸기</span>';
-    button.addEventListener('click', () => {
-      changing = keepsake;
-      pictureInput.click();
-    });
+    button.addEventListener('click', () => changePicture(keepsake));
     keepsake.append(button);
   }
   pictureShelf?.then(async shelf => {
@@ -1878,20 +1865,148 @@ if (new URLSearchParams(location.search).has('edit')) {
       if (saved) showPicture(keepsake, await saved.blob());
     }
   });
-  pictureInput.addEventListener('change', async () => {
-    const [file] = pictureInput.files;
+  async function changePicture(keepsake) {
+    // This edition's gallery first, then the photos left out of it.
+    const ids = [...new Set([...Array.from(gallery.children, photo => photo.dataset.name), ...Object.keys(photoDescriptions)])]
+      .filter(id => id in photoDescriptions);
+    const picked = new Promise(resolve => {
+      pictureInput.onchange = () => resolve(pictureInput.files[0]);
+      pictureInput.oncancel = () => resolve();
+    });
+    const choosing = showDialog(`
+      <h2>사진 고르기</h2><p>청첩장 사진 중에서 고르거나, 이 기기의 사진을 골라요.</p>
+      <form method="dialog">
+        <div class="edit-picture-choices">${ids.map(id => `<button value="${id}"><img src="../assets/thumb-${id}.webp" alt="${photoDescriptions[id].replaceAll('"', '&quot;')}" loading="lazy"></button>`).join('')}</div>
+        <button value="">취소</button><button value="device" class="edit-dialog-ok">이 기기에서 고르기</button>
+      </form>`);
+    // The file chooser opens from the tap itself, as Safari requires.
+    dialog.querySelector('[value="device"]').addEventListener('click', () => pictureInput.click());
+    const choice = await choosing;
+    if (!choice) return;
+    const file = choice === 'device' && await picked;
     pictureInput.value = '';
-    if (!file) return;
-    let picture;
+    if (choice === 'device' && !file) return;
+    const image = new Image();
+    image.src = file ? URL.createObjectURL(file) : `../assets/${choice}.webp`;
     try {
-      picture = await shrink(file);
+      await image.decode();
     } catch {
       tell('사진을 읽지 못했어요. jpg나 png 사진인지 확인해 주세요.');
       return;
     }
-    showPicture(changing, picture);
-    (await pictureShelf)?.put(pictureAddress(changing), new Response(picture));
-    tell('사진을 바꿨어요.');
+    const area = await frameArea(image);
+    if (file) URL.revokeObjectURL(image.src);
+    if (!area) return;
+    // Phone photos are large; a square of at most 800 pixels is plenty for these little frames.
+    const [x, y, side] = area;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.min(800, Math.round(side));
+    canvas.getContext('2d').drawImage(image, x, y, side, side, 0, 0, canvas.width, canvas.height);
+    const picture = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    const share = (part, whole) => Math.round(part / whole * 1e4) / 1e4;
+    const from = { ...(file ? { file: file.name } : { photo: choice }), area: {
+      x: share(x, image.naturalWidth), y: share(y, image.naturalHeight), width: share(side, image.naturalWidth), height: share(side, image.naturalHeight),
+    } };
+    showPicture(keepsake, picture);
+    try {
+      await (await pictureShelf)?.put(pictureAddress(keepsake), new Response(picture, { headers: { 'X-Picture-From': encodeURIComponent(JSON.stringify(from)) } }));
+      tell('사진을 바꿨어요.');
+    } catch {
+      tell('사진을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+    }
+  }
+  // The photo covers the square frame; dragged, and made bigger with the slider, it shows the part to keep:
+  // its left, top and side in the photo's own pixels.
+  async function frameArea(image) {
+    const choosing = showDialog(`
+      <h2>보일 부분 정하기</h2><p>사진을 끌어서 옮기고, 막대로 크게 해요.</p>
+      <div class="edit-crop"></div>
+      <input type="range" class="edit-crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="사진 크기">
+      <form method="dialog"><button value="">취소</button><button value="yes" class="edit-dialog-ok">이 부분으로</button></form>`);
+    const frame = dialog.querySelector('.edit-crop');
+    const zoom = dialog.querySelector('.edit-crop-zoom');
+    image.draggable = false;
+    frame.append(image);
+    const size = frame.clientWidth;
+    const [width, height] = [image.naturalWidth, image.naturalHeight];
+    const fit = size / Math.min(width, height);
+    let scale = fit;
+    let left = (size - width * fit) / 2;
+    let top = (size - height * fit) / 2;
+    // Growing keeps the middle of the frame on the same spot of the photo; the photo never leaves a gap.
+    function place(next) {
+      left = size / 2 - (size / 2 - left) / scale * next;
+      top = size / 2 - (size / 2 - top) / scale * next;
+      scale = next;
+      left = Math.min(0, Math.max(size - width * scale, left));
+      top = Math.min(0, Math.max(size - height * scale, top));
+      image.style.cssText = `width: ${width * scale}px; left: ${left}px; top: ${top}px`;
+    }
+    place(fit);
+    zoom.addEventListener('input', () => place(fit * zoom.value));
+    frame.addEventListener('pointerdown', event => {
+      frame.setPointerCapture(event.pointerId);
+      let [lastX, lastY] = [event.clientX, event.clientY];
+      const drag = moving => {
+        left += moving.clientX - lastX;
+        top += moving.clientY - lastY;
+        [lastX, lastY] = [moving.clientX, moving.clientY];
+        place(scale);
+      };
+      frame.addEventListener('pointermove', drag);
+      frame.addEventListener('lostpointercapture', () => frame.removeEventListener('pointermove', drag), { once: true });
+    });
+    return await choosing === 'yes' && [-left / scale, -top / scale, size / scale];
+  }
+
+  // The story's dates, wording and pictures as they are here can be carried to every other edition at once.
+  // Each entry is matched by its picture; each edition keeps its own fonts, sizes and colours.
+  // The same entry in another edition: the key of its date and its wording, and the wording each shows to begin with.
+  function storyKeys(edition, image) {
+    const [date, , name, note] = (stories[edition] || storyWithNotes).find(entry => entry[1] === image);
+    const words = readText(Object.assign(document.createElement('p'), { innerHTML: timelineWording(image, name, note, edition) }));
+    const key = (oldStoryWords(image, edition) || '').replace('&#10;', '\n') || words;
+    const shown = given => submittedEditions[edition].text[given];
+    return [[date, shown(date) ?? date], [key, shown(key) ?? words]];
+  }
+  // Worked out for this edition too, the keys must be the ones this page uses.
+  for (const keepsake of keepsakes) {
+    const entry = keepsake.closest('li');
+    const keys = storyKeys(theme, keepsake.dataset.picture.replace('story-', '')).map(([key]) => key);
+    if (String(keys) !== String([entry.querySelector('time').dataset.edit, entry.querySelector('.milestone p').dataset.edit])) {
+      console.warn('타임라인 키가 맞지 않아요', keys);
+    }
+  }
+  const storyApply = Object.assign(document.createElement('button'), { type: 'button', className: 'story-apply', textContent: '다른 시안에도 이 타임라인 적용' });
+  document.querySelector('.story').append(storyApply);
+  storyApply.addEventListener('click', async () => {
+    const others = Object.keys(editions).filter(name => name !== theme);
+    const names = others.map(name => `'${editions[name]}'`).join(', ');
+    if (!await ask('다른 시안에도 적용할까요?', `${names}의 타임라인을 지금 이 시안처럼 바꿔요. 날짜, 문구, 사진이 같아지고, 폰트와 글자 크기·색상은 시안마다 그대로예요. 되돌리기로는 돌아오지 않아요.`, '적용하기')) return;
+    try {
+      const shelf = await pictureShelf;
+      for (const name of others) {
+        const saved = loadEdits(name);
+        for (const keepsake of keepsakes) {
+          const entry = keepsake.closest('li');
+          const here = [entry.querySelector('time'), entry.querySelector('.milestone p')];
+          storyKeys(name, keepsake.dataset.picture.replace('story-', '')).forEach(([key, shown], index) => {
+            const text = readText(here[index]);
+            // Letters given a look of their own belonged to the wording being replaced.
+            if (text !== (saved.text[key] ?? shown)) delete saved.parts[key];
+            if (text === shown) delete saved.text[key];
+            else saved.text[key] = text;
+          });
+          const picture = await shelf?.match(pictureAddress(keepsake));
+          if (picture) await shelf.put(pictureAddress(keepsake, name), picture);
+          else await shelf?.delete(pictureAddress(keepsake, name));
+        }
+        localStorage.setItem('wedding-edit:' + name, JSON.stringify(saved));
+      }
+      tell(`${names}에도 같은 타임라인을 적용했어요.`);
+    } catch {
+      tell('다른 시안에 적용하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+    }
   });
 
   // Sending: every edition's changes are copied as one text (see edits.js), to paste into a chat with whoever
