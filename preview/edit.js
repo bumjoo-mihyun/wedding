@@ -61,7 +61,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       <div class="edit-sheet-head"><strong>더보기</strong><button type="button" data-open="main">닫기</button></div>
       <button type="button" class="edit-item" data-open="gallery-button">갤러리<small>사진을 추가하고 행마다 몇 장씩 놓을지, 사진 아래 '더보기' 버튼의 모양과 펼치는 움직임을 골라요.</small></button>
       <button type="button" class="edit-item" data-guide>사용법 다시 보기</button>
-      <button type="button" class="edit-item" data-reset>처음부터 다시 하기<small>고친 내용을 모두 지우고 편집을 이어 가요.</small></button>
+      <button type="button" class="edit-item" data-reset>처음부터 다시 하기<small>이 시안이나 모든 시안의 고친 내용을 지우고 편집을 이어 가요.</small></button>
       <button type="button" class="edit-item edit-danger" data-leave>편집 모드 종료<small>고친 내용을 모두 지우고 원래 청첩장으로 돌아가요.</small></button>
     </div>
     <div data-mode="gallery-button" hidden>
@@ -1979,44 +1979,45 @@ if (new URLSearchParams(location.search).has('edit')) {
     return answer === 'yes' ? [-left / scale, -top / scale, size / scale] : answer;
   }
 
-  // The story's dates, wording and pictures as they are here can be carried to every other edition at once.
-  // Each entry is matched by its picture; each edition keeps its own fonts, sizes and colours.
-  // The same entry in another edition: the key of its date and its wording, and the wording each shows to begin with.
-  function storyKeys(edition, image) {
-    const [date, , name, note] = (stories[edition] || storyWithNotes).find(entry => entry[1] === image);
+  // The story's wording and pictures as they are here can be carried to every other edition at once.
+  // Each entry is matched by its picture; each edition keeps its own dates, fonts, sizes and colours.
+  // The same entry in another edition: the key its wording is saved under, and the wording it shows to begin with.
+  function storyKey(edition, image) {
+    const [, , name, note] = (stories[edition] || storyWithNotes).find(entry => entry[1] === image);
     const words = readText(Object.assign(document.createElement('p'), { innerHTML: timelineWording(image, name, note, edition) }));
     const key = (oldStoryWords(image, edition) || '').replace('&#10;', '\n') || words;
-    const shown = given => submittedEditions[edition].text[given];
-    return [[date, shown(date) ?? date], [key, shown(key) ?? words]];
+    return [key, submittedEditions[edition].text[key] ?? words];
   }
   // Worked out for this edition too, the keys must be the ones this page uses.
   for (const keepsake of keepsakes) {
-    const entry = keepsake.closest('li');
-    const keys = storyKeys(theme, keepsake.dataset.picture.replace('story-', '')).map(([key]) => key);
-    if (String(keys) !== String([entry.querySelector('time').dataset.edit, entry.querySelector('.milestone p').dataset.edit])) {
-      console.warn('타임라인 키가 맞지 않아요', keys);
-    }
+    const [key] = storyKey(theme, keepsake.dataset.picture.replace('story-', ''));
+    if (key !== keepsake.closest('li').querySelector('.milestone p').dataset.edit) console.warn('타임라인 키가 맞지 않아요', key);
   }
   const storyApply = Object.assign(document.createElement('button'), { type: 'button', className: 'story-apply', textContent: '다른 시안에도 이 타임라인 적용' });
   document.querySelector('.story').append(storyApply);
   storyApply.addEventListener('click', async () => {
     const others = Object.keys(editions).filter(name => name !== theme);
     const names = others.map(name => `'${editions[name]}'`).join(', ');
-    if (!await ask('다른 시안에도 적용할까요?', `${names}의 타임라인을 지금 이 시안처럼 바꿔요. 날짜, 문구, 사진이 같아지고, 폰트와 글자 크기·색상은 시안마다 그대로예요. 되돌리기로는 돌아오지 않아요.`, '적용하기')) return;
+    if (!await ask('다른 시안에도 적용할까요?', `${names}의 타임라인 문구와 사진을 지금 이 시안처럼 바꿔요. 날짜와 폰트·글자 크기·색상은 시안마다 그대로예요. 되돌리기로는 돌아오지 않아요.`, '적용하기')) return;
+    const squash = words => words.replace(/\s/g, '');
     try {
       const shelf = await pictureShelf;
       for (const name of others) {
         const saved = loadEdits(name);
         for (const keepsake of keepsakes) {
-          const entry = keepsake.closest('li');
-          const here = [entry.querySelector('time'), entry.querySelector('.milestone p')];
-          storyKeys(name, keepsake.dataset.picture.replace('story-', '')).forEach(([key, shown], index) => {
-            const text = readText(here[index]);
-            // Letters given a look of their own belonged to the wording being replaced.
-            if (text !== (saved.text[key] ?? shown)) delete saved.parts[key];
-            if (text === shown) delete saved.text[key];
-            else saved.text[key] = text;
-          });
+          const [key, shown] = storyKey(name, keepsake.dataset.picture.replace('story-', ''));
+          const text = readText(keepsake.closest('li').querySelector('.milestone p'));
+          if (squash(text) === squash(shown)) {
+            // The same words: that edition's own wording, with its own line breaks and look.
+            delete saved.text[key];
+            delete saved.parts[key];
+          } else if (text !== saved.text[key] || !saved.parts[key]) {
+            // Other words take on the look that edition gave its wording there, its first letters' look, all through.
+            const { text: was, nth, small, ...look } = (saved.parts[key] ?? submittedEditions[name].parts[key])?.[0] || {};
+            saved.text[key] = text;
+            if (Object.keys(look).length) saved.parts[key] = [{ text, ...look }];
+            else delete saved.parts[key];
+          }
           const picture = await shelf?.match(pictureAddress(keepsake));
           if (picture) await shelf.put(pictureAddress(keepsake, name), picture);
           else await shelf?.delete(pictureAddress(keepsake, name));
@@ -2053,19 +2054,33 @@ if (new URLSearchParams(location.search).has('edit')) {
     tell(`${copied ? '복사했어요. ' : ''}청첩장을 만들어준 분께 보내주세요.${files ? ` ${files}도 따로 보내주세요.` : ''}`, 10000);
   });
 
-  // Starting over and leaving both erase this edition's changes, after asking first.
-  async function clearEdits() {
+  // Starting over erases this edition's changes, or every edition's with the photos and font files added;
+  // leaving erases this edition's. Both ask first.
+  async function clearEdits(everyEdition) {
     clearing = true;
-    localStorage.removeItem(storageKey);
-    await window.caches?.delete(galleryCache);
+    for (const name of everyEdition ? Object.keys(editions) : [theme]) {
+      localStorage.removeItem('wedding-edit:' + name);
+      await window.caches?.delete('wedding-gallery:' + name);
+    }
+    if (everyEdition) {
+      await window.caches?.delete('wedding-photos');
+      await window.caches?.delete('wedding-fonts');
+      return;
+    }
     const shelf = await pictureShelf;
     for (const keepsake of keepsakes) await shelf?.delete(pictureAddress(keepsake));
   }
   panel.querySelector('[data-reset]').addEventListener('click', async () => {
-    const sure = await ask('처음부터 다시 할까요?',
-      '이 시안에서 고친 문구, 폰트, 글자 크기, 색상, 사진 순서, 갤러리 설정, 사진이 모두 처음대로 돌아가요. 지운 내용은 되살릴 수 없어요.', '모두 지우기');
-    if (!sure) return;
-    await clearEdits();
+    const answer = await showDialog(`
+      <h2>처음부터 다시 할까요?</h2>
+      <p>고친 문구, 폰트, 글자 크기, 색상, 사진 순서, 갤러리 설정, 사진이 모두 처음대로 돌아가요. 지운 내용은 되살릴 수 없어요.</p>
+      <form method="dialog" class="edit-dialog-stack">
+        <button value="this" class="edit-dialog-danger">이 시안만</button>
+        <button value="all" class="edit-dialog-danger">모든 시안 전부 초기화</button>
+        <button value="">취소</button>
+      </form>`);
+    if (!answer) return;
+    await clearEdits(answer === 'all');
     location.reload();
   });
   panel.querySelector('[data-leave]').addEventListener('click', async () => {

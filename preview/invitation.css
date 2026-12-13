@@ -788,4 +788,5 @@ span.edit-part { display: inline; font: inherit; }
 .edit-crop { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: #0000000d; touch-action: none; cursor: grab; }
 .edit-crop img { position: absolute; max-width: none; height: auto; user-select: none; -webkit-user-select: none; pointer-events: none; }
 .edit-crop-zoom { display: block; width: 100%; margin-top: 14px; accent-color: #2f2a26; }
+.edit-dialog form.edit-dialog-stack { flex-direction: column; }
 .edit-dialog .edit-dialog-danger { border-color: #b4412f; background: #b4412f; color: #fff; }
