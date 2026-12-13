@@ -76,6 +76,7 @@ if (new URLSearchParams(location.search).has('edit')) {
       <div class="edit-looks"></div>
       <div class="edit-arrange" hidden>
         <button type="button" class="edit-wide" data-add-photos>사진 추가</button>
+        <button type="button" class="edit-wide" data-apply-all>다른 시안에도 이 사진 배치 적용</button>
         <div class="edit-motion-choices edit-row-ways">
           <button type="button" data-way="stack"><span>엇갈려 쌓기</span><small>시안 기본</small></button>
           <button type="button" data-way="rows"><span>행마다 정하기</span><small>한 행에 2장 또는 3장</small></button>
@@ -1662,6 +1663,37 @@ if (new URLSearchParams(location.search).has('edit')) {
     const sizes = [...state.galleryRows];
     sizes[choice.dataset.row] = Number(choice.dataset.size);
     changeRows(rowsFor(sizes)); // a row holding more or fewer can leave a row more or fewer below
+  });
+  // The photos as arranged here — their order, which are in, the photos added from this device, and the rows —
+  // can be carried to every other edition at once. Each keeps its own button look and motion.
+  arrangement.querySelector('[data-apply-all]').addEventListener('click', async () => {
+    const others = Object.keys(editions).filter(name => name !== theme);
+    const names = others.map(name => `'${editions[name]}'`).join(', ');
+    if (!await ask('다른 시안에도 적용할까요?', `${names}의 갤러리를 지금 이 시안처럼 바꿔요. 사진 순서, 넣고 뺀 사진, 행 배치가 같아지고, 버튼 모양과 펼치는 움직임은 시안마다 그대로예요. 되돌리기로는 돌아오지 않아요.`, '적용하기')) return;
+    const order = Array.from(gallery.children, photo => photo.dataset.name);
+    const uploads = state.galleryUploads.filter(photo => order.includes(photo.id));
+    try {
+      const here = await caches.open(galleryCache);
+      for (const name of others) {
+        const saved = loadEdits(name);
+        const there = await caches.open('wedding-gallery:' + name);
+        for (const photo of uploads) {
+          if (saved.galleryUploads.some(({ id }) => id === photo.id)) continue;
+          const file = await here.match('/wedding-gallery/' + photo.id);
+          if (!file) throw new Error('missing upload');
+          await there.put('/wedding-gallery/' + photo.id, file);
+          saved.galleryUploads.push(photo);
+        }
+        const design = submittedEditions[name].photos;
+        saved.photos = String(order) === String(design) ? [] : order;
+        saved.excludedPhotos = [...design, ...saved.galleryUploads.map(({ id }) => id)].filter(id => !order.includes(id));
+        saved.galleryRows = [...state.galleryRows];
+        localStorage.setItem('wedding-edit:' + name, JSON.stringify(saved));
+      }
+      tell(`${names}에도 같은 사진 배치를 적용했어요.`);
+    } catch {
+      tell('다른 시안에 적용하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+    }
   });
   function fillMotion() {
     for (const [kind, [setting, choices, , usual]] of Object.entries(motions)) {
