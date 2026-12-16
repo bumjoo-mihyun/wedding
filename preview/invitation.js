@@ -199,13 +199,19 @@ const coverUnveiled = new Promise(resolve => {
   }, 2500);
 }
 
+// The day the calendar marks and the countdown runs to. The invitation for another gathering sets its own day before
+// this script (see its occasion.js); every other page shows the wedding's.
+const invitationDay = window.invitationDay || '2027-03-27';
+const [calendarYear, calendarMonth, markedDay] = invitationDay.split('-').map(Number);
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-// March 2027 starts on Monday and ends on Wednesday.
-const calendarRows = Array.from({ length: 5 }, (_, row) => {
+// The month is laid out from the weekday it starts on.
+const firstWeekday = new Date(calendarYear, calendarMonth - 1, 1).getDay();
+const monthLength = new Date(calendarYear, calendarMonth, 0).getDate();
+const calendarRows = Array.from({ length: Math.ceil((firstWeekday + monthLength) / 7) }, (_, row) => {
   const cells = weekdays.map((_, column) => {
-    const day = row * 7 + column;
-    if (day < 1 || day > 31) return '<td></td>';
-    if (day === 27) return '<td><time datetime="2027-03-27" aria-label="3월 27일 결혼식">27<svg class="date-ring" viewBox="0 0 44 44" aria-hidden="true"><path pathLength="1" d="M22 2a20 20 0 1 1 0 40 20 20 0 1 1 0-40"/></svg></time></td>';
+    const day = row * 7 + column - firstWeekday + 1;
+    if (day < 1 || day > monthLength) return '<td></td>';
+    if (day === markedDay) return `<td><time datetime="${invitationDay}" aria-label="${calendarMonth}월 ${markedDay}일 결혼식">${markedDay}<svg class="date-ring" viewBox="0 0 44 44" aria-hidden="true"><path pathLength="1" d="M22 2a20 20 0 1 1 0 40 20 20 0 1 1 0-40"/></svg></time></td>`;
     return '<td>' + day + '</td>';
   });
   return '<tr>' + cells.join('') + '</tr>';
@@ -227,8 +233,8 @@ const sections = {
     <h2 id="schedule-title">${dateTitle}</h2>
     <p class="wedding-date">${weddingDate}</p>
     <div class="almanac">
-      <p class="month">3월</p>
-      <table aria-label="2027년 3월 예식 달력">
+      <p class="month">${calendarMonth}월</p>
+      <table aria-label="${calendarYear}년 ${calendarMonth}월 예식 달력">
         <thead><tr>${weekdays.map(name => '<th scope="col">' + name + '</th>').join('')}</tr></thead>
         <tbody>${calendarRows}</tbody>
       </table>
@@ -382,7 +388,7 @@ document.querySelectorAll('.parent-name').forEach(element => {
 });
 
 // Only the date is public. Count down to the start of that date in Brisbane (UTC+10).
-const weddingDay = Date.parse('2027-03-27T00:00:00+10:00');
+const weddingDay = Date.parse(invitationDay + 'T00:00:00+10:00');
 const dayLength = 86400000;
 const countdown = document.querySelector('.countdown');
 const digits = countdown.querySelectorAll('b');

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f3eee5">
+  <title>범주와 미현의 청첩장</title>
+  <meta name="description" content="2027년 1월 16일 토요일 · Brisbane, Australia">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:url" content="https://bumjoo-mihyun.github.io/wedding/m5cpmmz/">
+  <meta property="og:title" content="범주 ♥︎ 미현 결혼합니다">
+  <meta property="og:description" content="2027년 1월 16일 토요일">
+  <meta property="og:image" content="https://bumjoo-mihyun.github.io/wedding/m5cpmmz/share-photos.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="두 사람의 사진 다섯 장 위에 범주 ♥︎ 미현 결혼합니다, 2027년 1월 16일 토요일">
+  <link rel="icon" href="data:,">
+  <style>html { background: #f3eee5; } body { margin: 0; }</style>
+  <script>
+    // The invitation at ../ for another gathering, on its own day. As there, each visit opens one of the five drafts
+    // this device has not seen yet, read from the same files as the preview, while the address stays this one and
+    // links shared from the page lead back here. occasion.js runs first in the draft and turns its dates into this
+    // gathering's day. If the draft cannot be read, this page says so rather than opening the draft's own address,
+    // which carries the wedding's date.
+    (async () => {
+      const colors = { forest: '#26392e', original: '#f4eef2', camellia: '#f9f3e6', postcard: '#eef3ef', film: '#2a201d' };
+      const drafts = Object.keys(colors);
+      let seen = [];
+      try { seen = JSON.parse(localStorage.getItem('wedding-seen')) || []; } catch {}
+      let left = drafts.filter(draft => !seen.includes(draft));
+      if (!left.length) {
+        left = drafts.filter(draft => draft !== seen.at(-1));
+        seen = [];
+      }
+      const draft = left[Math.floor(Math.random() * left.length)];
+      try { localStorage.setItem('wedding-seen', JSON.stringify([...seen, draft])); } catch {}
+      document.documentElement.style.background = colors[draft];
+      document.querySelector('meta[name="theme-color"]').content = colors[draft];
+      const folder = `../preview/${draft}/`;
+      const occasion = new URL('occasion.js?v=1', location.href).href;
+      try {
+        const response = await fetch(folder, { cache: 'no-cache' });
+        if (!response.ok) throw new Error(response.status);
+        const page = (await response.text())
+          .replace('<html lang="ko">', '<html lang="ko" data-guest>')
+          .replace('<head>', `<head><base href="${folder}"><script src="${occasion}"><\/script>`)
+          .replace(/<title>[^<]*<\/title>/, `<title>${document.title}</title>`)
+          .replace(/(<meta property="og:url" content=")[^"]*/, `$1${document.querySelector('meta[property="og:url"]').content}`);
+        history.replaceState(null, '', location.pathname); // an ?edit left on the address would open edit mode
+        document.open();
+        document.write(page);
+        document.close();
+      } catch {
+        document.body.textContent = '청첩장을 불러오지 못했어요. 잠시 후 다시 열어 주세요.';
+      }
+    })();
+  </script>
+</head>
+<body>
+  <noscript>청첩장을 보려면 JavaScript를 켜 주세요.</noscript>
+</body>
+</html>
