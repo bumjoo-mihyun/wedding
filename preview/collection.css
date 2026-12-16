@@ -85,6 +85,17 @@ h1 em { color: #81534a; font-style: normal; }
 .woods .choice-info p { color: #e1e4d5; }
 .open-edition { display: inline-block; margin-top: 14px; font: 12px/1.4 var(--sans); }
 .open-edition span { margin-left: 4px; }
+.other-date { margin-top: clamp(44px, 5vw, 68px); padding-top: clamp(28px, 3vw, 38px); border-top: 1px solid #b8ac9c; }
+.other-date .shelf-heading { margin-bottom: 6px; }
+.other-date p { margin: 0 0 18px; font-size: 12px; line-height: 1.6; color: #6a5f52; word-break: keep-all; }
+.other-date ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
+.other-date ul a {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 0 18px; border: 1px solid #b8ac9c; border-radius: 21px;
+  font: 400 16px/1 var(--serif); letter-spacing: -.05em; color: #312d27;
+}
+.other-date ul a span { font: 15px Georgia, serif; color: #8c5046; }
+@media (hover:hover) { .other-date ul a:hover { border-color: #312d27; } }
 @media (min-width: 761px) and (max-width: 1000px) {
   .alternatives { gap: 16px; }
   .alternatives .choice { grid-template-columns: 43% 1fr; }
@@ -111,6 +122,9 @@ h1 em { color: #81534a; font-style: normal; }
   .edits { flex-direction: column; align-items: stretch; margin-bottom: 28px; padding: 16px; }
   .edits .tool { min-height: 40px; }
   .choice-info p { font-size: 12px; margin-top: 3px; }
+  .other-date { margin-top: 40px; padding-top: 26px; }
+  .other-date ul { gap: 8px; }
+  .other-date ul a { min-height: 40px; padding: 0 15px; font-size: 15px; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
   .choice .mount img { animation: lay-print .55s ease-out backwards; }

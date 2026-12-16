@@ -24,19 +24,24 @@
     // this device has not seen yet, read from the same files as the preview, while the address stays this one and
     // links shared from the page lead back here. occasion.js runs first in the draft and turns its dates into this
     // gathering's day. If the draft cannot be read, this page says so rather than opening the draft's own address,
-    // which carries the wedding's date.
+    // which carries the wedding's date. The collection page opens one draft by name (?draft=forest); that visit
+    // keeps its name on the address and does not count towards the drafts this device has seen.
     (async () => {
       const colors = { forest: '#26392e', original: '#f4eef2', camellia: '#f9f3e6', postcard: '#eef3ef', film: '#2a201d' };
       const drafts = Object.keys(colors);
-      let seen = [];
-      try { seen = JSON.parse(localStorage.getItem('wedding-seen')) || []; } catch {}
-      let left = drafts.filter(draft => !seen.includes(draft));
-      if (!left.length) {
-        left = drafts.filter(draft => draft !== seen.at(-1));
-        seen = [];
+      const asked = new URLSearchParams(location.search).get('draft');
+      let draft = drafts.includes(asked) ? asked : undefined;
+      if (!draft) {
+        let seen = [];
+        try { seen = JSON.parse(localStorage.getItem('wedding-seen')) || []; } catch {}
+        let left = drafts.filter(name => !seen.includes(name));
+        if (!left.length) {
+          left = drafts.filter(name => name !== seen.at(-1));
+          seen = [];
+        }
+        draft = left[Math.floor(Math.random() * left.length)];
+        try { localStorage.setItem('wedding-seen', JSON.stringify([...seen, draft])); } catch {}
       }
-      const draft = left[Math.floor(Math.random() * left.length)];
-      try { localStorage.setItem('wedding-seen', JSON.stringify([...seen, draft])); } catch {}
       document.documentElement.style.background = colors[draft];
       document.querySelector('meta[name="theme-color"]').content = colors[draft];
       const folder = `../preview/${draft}/`;
@@ -49,7 +54,8 @@
           .replace('<head>', `<head><base href="${folder}"><script src="${occasion}"><\/script>`)
           .replace(/<title>[^<]*<\/title>/, `<title>${document.title}</title>`)
           .replace(/(<meta property="og:url" content=")[^"]*/, `$1${document.querySelector('meta[property="og:url"]').content}`);
-        history.replaceState(null, '', location.pathname); // an ?edit left on the address would open edit mode
+        // An ?edit left on the address would open edit mode.
+        history.replaceState(null, '', location.pathname + (draft === asked ? `?draft=${draft}` : ''));
         document.open();
         document.write(page);
         document.close();
