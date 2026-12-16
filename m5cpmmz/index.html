@@ -40,7 +40,7 @@
       document.documentElement.style.background = colors[draft];
       document.querySelector('meta[name="theme-color"]').content = colors[draft];
       const folder = `../preview/${draft}/`;
-      const occasion = new URL('occasion.js?v=1', location.href).href;
+      const occasion = new URL('occasion.js?v=2', location.href).href;
       try {
         const response = await fetch(folder, { cache: 'no-cache' });
         if (!response.ok) throw new Error(response.status);

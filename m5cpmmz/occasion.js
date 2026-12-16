@@ -20,8 +20,8 @@ window.invitationDay = '2027-01-16';
     ['2027-03-27', '2027-01-16'],
     ['2027-03', '2027-01'],
   ];
-  // The timeline's last stop, in two lines where the draft wrote the old words in two.
-  const lastStop = ['평생을 함께하기로', '한 날'];
+  // The timeline's last stop, in two lines: too long for one in every draft.
+  const lastStop = ['서로의 평생이', '되기로 한 날'];
 
   const rewriteDates = text => dateRewrites.reduce((result, [from, to]) => result.replaceAll(from, to), text);
 
@@ -39,16 +39,18 @@ window.invitationDay = '2027-01-16';
         if (value && rewriteDates(value) !== value) element.setAttribute(name, rewriteDates(value));
       }
     }
-    // The new words take the font and size each draft gave the first part of the old ones.
+    // The new words are dressed as the trip's stop is (its font, size and colour), which in every draft matches most
+    // of the other stops; the old words had looks of their own.
+    const model = document.querySelector('.keepsake img[src*="story-trip"]').closest('li').querySelector('.milestone p');
     for (const photo of document.querySelectorAll('.keepsake img[src*="story-thousand"]')) {
       photo.alt = lastStop.join(' ') + ' 기념사진';
-      const words = photo.closest('li').querySelector('.milestone p');
-      const lines = words.querySelector('br') ? [lastStop[0], document.createElement('br'), lastStop[1]] : [lastStop.join(' ')];
-      const run = words.querySelector('.edit-part');
-      (run || words).replaceChildren(...lines);
+      const words = model.cloneNode(false);
+      const run = model.querySelector('.edit-part')?.cloneNode(false);
+      (run || words).replaceChildren(lastStop[0], document.createElement('br'), lastStop[1]);
       if (run) words.replaceChildren(run);
       words.removeAttribute('data-edit-original');
       words.style.wordBreak = 'keep-all'; // a line too long for a narrow draft wraps between words, not inside one
+      photo.closest('li').querySelector('.milestone p').replaceWith(words);
     }
   });
 }
